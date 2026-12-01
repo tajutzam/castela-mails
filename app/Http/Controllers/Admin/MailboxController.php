@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\InboxMessage;
 use App\Models\User;
+use App\Services\ImapInboxSyncService;
 use App\Services\MailboxProvisioningException;
 use App\Services\MailboxProvisioningService;
 use Illuminate\Http\RedirectResponse;
@@ -126,4 +127,43 @@ class MailboxController extends Controller
 
         return redirect()->route('admin.mailboxes.index')->with('status', 'Mailbox berhasil dihapus.');
     }
+
+
+
+    public function syncCpanel(MailboxProvisioningService $provisioner): RedirectResponse
+    {
+        try {
+            $result = $provisioner->syncFromCpanel();
+        } catch (MailboxProvisioningException $exception) {
+            return back()->withErrors(['email' => $exception->getMessage()]);
+        }
+
+        return redirect()
+            ->route('admin.mailboxes.index')
+            ->with('status', "Sync cPanel selesai: {$result['created']} akun baru ditambahkan, {$result['updated']} diperbarui.");
+    }
+
+    public function syncInbox(User $mailbox, ImapInboxSyncService $imapSync): RedirectResponse
+    {
+        abort_unless($mailbox->role === 'mailbox', 404);
+
+        if (blank($mailbox->mailbox_password)) {
+            return back()->withErrors([
+                'email' => "Password mailbox untuk {$mailbox->email} belum diisi. Klik Edit lalu isi Mailbox Password terlebih dahulu.",
+            ]);
+        }
+
+        try {
+            $count = $imapSync->syncForUser($mailbox);
+        } catch (\Throwable $exception) {
+            return back()->withErrors([
+                'email' => "Gagal menarik inbox {$mailbox->email}: ".$exception->getMessage(),
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.mailboxes.index')
+            ->with('status', "Sync inbox {$mailbox->email} selesai: {$count} pesan baru ditemukan.");
+    }
+
 }

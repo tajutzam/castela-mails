@@ -29,6 +29,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::post('/mailboxes/sync-cpanel', [MailboxController::class, 'syncCpanel'])
+            ->name('mailboxes.sync-cpanel');
+        Route::post('/mailboxes/{mailbox}/sync-inbox', [MailboxController::class, 'syncInbox'])
+            ->name('mailboxes.sync-inbox');
         Route::post('/mailboxes/{mailbox}/magic-link', [MagicLoginLinkController::class, 'store'])
             ->name('mailboxes.magic-link.store');
         Route::delete('/mailboxes/{mailbox}/magic-link', [MagicLoginLinkController::class, 'revoke'])
@@ -37,6 +41,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
+    Route::post('/inbox/sync', [InboxController::class, 'sync'])->name('inbox.sync');
     Route::get('/inbox/{message}', [InboxController::class, 'show'])->name('inbox.show');
     Route::patch('/inbox/{message}/unread', [InboxController::class, 'markUnread'])->name('inbox.unread');
 });

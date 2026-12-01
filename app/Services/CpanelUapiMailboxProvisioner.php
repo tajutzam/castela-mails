@@ -126,4 +126,78 @@ class CpanelUapiMailboxProvisioner
                 : 'cPanel tidak mengonfirmasi operasi mailbox.');
         }
     }
+
+
+    /**
+     * Mengambil daftar akun email yang terdaftar di cPanel.
+     *
+     * @return array<int, array{email: string, user: string, domain: string}>
+     */
+    public function listMailboxes(): array
+    {
+        $host = (string) config('services.cpanel.host');
+        $username = (string) config('services.cpanel.username');
+        $token = (string) config('services.cpanel.api_token');
+        $cpanelPassword = (string) config('services.cpanel.password');
+        $domain = (string) config('services.cpanel.email_domain');
+
+        if ($host === '' || $username === '' || ($token === '' && $cpanelPassword === '') || $domain === '') {
+            throw new MailboxProvisioningException('Integrasi cPanel belum dikonfigurasi.');
+        }
+
+        $baseUrl = 'https://'.$host.':'.(int) config('services.cpanel.port', 2083);
+
+        try {
+            if ($token !== '') {
+                $response = Http::acceptJson()
+                    ->withHeaders(['Authorization' => 'cpanel '.$username.':'.$token])
+                    ->connectTimeout(5)
+                    ->timeout(15)
+                    ->get($baseUrl.'/execute/Email/list_pops', [
+                        'regex' => '@'.preg_quote($domain, '/').'$',
+                    ]);
+            } else {
+                $cookieJar = new CookieJar();
+
+                $loginResponse = Http::withOptions(['cookies' => $cookieJar])
+                    ->acceptJson()
+                    ->connectTimeout(5)
+                    ->timeout(15)
+                    ->asForm()
+                    ->post($baseUrl.'/login/?login_only=1', [
+                        'user' => $username,
+                        'pass' => $cpanelPassword,
+                    ]);
+
+                $securityToken = $loginResponse->json('security_token');
+
+                if (! $loginResponse->successful() || ! is_string($securityToken) || $securityToken === '') {
+                    throw new MailboxProvisioningException('Login sesi cPanel gagal.');
+                }
+
+                $response = Http::withOptions(['cookies' => $cookieJar])
+                    ->acceptJson()
+                    ->connectTimeout(5)
+                    ->timeout(15)
+                    ->get($baseUrl.$securityToken.'/execute/Email/list_pops', [
+                        'regex' => '@'.preg_quote($domain, '/').'$',
+                    ]);
+            }
+        } catch (ConnectionException) {
+            throw new MailboxProvisioningException('Tidak dapat terhubung ke cPanel.');
+        }
+
+        if (! $response->successful()) {
+            throw new MailboxProvisioningException('Gagal mengambil daftar email dari cPanel (HTTP '.$response->status().').');
+        }
+
+        $result = $response->json('result') ?? $response->json();
+
+        if (! is_array($result) || (int) ($result['status'] ?? 0) !== 1) {
+            throw new MailboxProvisioningException('cPanel gagal mengembalikan daftar mailbox.');
+        }
+
+        return $result['data'] ?? [];
+    }
+
 }
