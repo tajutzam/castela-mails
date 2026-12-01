@@ -119,18 +119,7 @@ export default function Login() {
                         </button>
                     </form>
 
-                    <div className="mt-7 border-t border-slate-100 pt-5">
-                        <div className="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3.5">
-                            <span className="mt-0.5 text-base">✨</span>
-                            <p className="text-xs leading-5 text-slate-500">
-                                <strong className="font-bold text-slate-700">Demo account</strong>
-                                <br />
-                                Admin: admin@castela.test · password
-                                <br />
-                                Inbox: hello@castela.test · password
-                            </p>
-                        </div>
-                    </div>
+
                 </section>
             </div>
         </AppLayout>
