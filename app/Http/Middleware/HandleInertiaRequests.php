@@ -47,6 +47,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'status' => fn () => $request->session()->get('status'),
             'magicLoginExpiresAt' => fn () => $request->session()->get('magic_login_expires_at'),
+            'syncOnLogin' => fn () => (bool) $request->session()->get('syncOnLogin', false),
         ];
     }
 }

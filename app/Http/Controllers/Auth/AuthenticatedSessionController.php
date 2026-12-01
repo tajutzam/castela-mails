@@ -36,7 +36,11 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route(Auth::user()->isAdmin() ? 'admin.mailboxes.index' : 'inbox.index');
+        if (Auth::user()->isAdmin()) {
+            return redirect()->route('admin.mailboxes.index');
+        }
+
+        return redirect()->route('inbox.index')->with('syncOnLogin', Auth::user()->provisioning_status === 'active');
     }
 
     public function destroy(Request $request): RedirectResponse

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import Icon from './Icon';
+import SyncProgressModal from './SyncProgressModal';
 
 const SIDEBAR_STORAGE_KEY = 'castela-sidebar-collapsed';
 
@@ -138,7 +139,7 @@ function MagicLoginBanner({ expiresAt }) {
 }
 
 export default function AppLayout({ title, children }) {
-    const { auth, magicLoginExpiresAt } = usePage().props;
+    const { auth, magicLoginExpiresAt, syncOnLogin } = usePage().props;
     const currentUrl = usePage().url.split('?')[0];
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
         () => typeof window !== 'undefined' && window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true',
@@ -244,6 +245,8 @@ export default function AppLayout({ title, children }) {
                         {children}
                     </div>
                 </main>
+
+                {syncOnLogin && <SyncProgressModal />}
             </div>
         </>
     );

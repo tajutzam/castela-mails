@@ -40,7 +40,7 @@ class MagicLoginController extends Controller
         $request->session()->regenerate();
         $request->session()->put('magic_login_expires_at', $magicLoginLink->expires_at->format('d M Y H:i'));
 
-        return redirect()->route('inbox.dashboard');
+        return redirect()->route('inbox.dashboard')->with('syncOnLogin', $magicLoginLink->user->provisioning_status === 'active');
     }
 
     private function findValidLink(string $token): ?MagicLoginLink

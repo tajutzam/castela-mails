@@ -86,6 +86,10 @@ class InboxController extends Controller
             return null;
         }
 
+        if ($request->session()->get('syncOnLogin')) {
+            return null;
+        }
+
         $cacheKey = "inbox_imap_sync_user_{$mailbox->id}";
 
         if (! $request->boolean('refresh') && Cache::has($cacheKey)) {

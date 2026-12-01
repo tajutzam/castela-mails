@@ -46,6 +46,36 @@ class InboxTest extends TestCase
                 ->whereNot('message.email_document', null));
     }
 
+    public function test_first_login_defers_inbox_sync_to_the_progress_modal(): void
+    {
+        $mailbox = User::factory()->create([
+            'role' => 'mailbox',
+            'provisioning_status' => 'active',
+        ]);
+
+        $this->post('/login', [
+            'email' => $mailbox->email,
+            'password' => 'password',
+        ])->assertRedirect(route('inbox.index'))
+            ->assertSessionHas('syncOnLogin', true);
+    }
+
+    public function test_flagged_inbox_page_skips_sync_and_tells_the_frontend_to_start_it(): void
+    {
+        $mailbox = User::factory()->create([
+            'role' => 'mailbox',
+            'provisioning_status' => 'active',
+        ]);
+
+        $this->actingAs($mailbox)
+            ->withSession(['syncOnLogin' => true])
+            ->get(route('inbox.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('inbox/Index')
+                ->where('syncOnLogin', true));
+    }
+
     public function test_spam_messages_are_listed_only_on_the_spam_page(): void
     {
         $mailbox = User::factory()->create(['role' => 'mailbox']);
