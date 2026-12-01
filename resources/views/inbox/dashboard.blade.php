@@ -15,7 +15,7 @@
     </div>
 @endif
 
-<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
     <a href="{{ route('inbox.index') }}" class="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-200">
         <span class="text-sm font-medium text-slate-500">Inbox</span>
         <p class="mt-3 font-display text-2xl font-extrabold text-slate-900">{{ $inboxTotal }}</p>
@@ -28,19 +28,15 @@
         <span class="text-sm font-medium text-slate-500">Spam</span>
         <p class="mt-3 font-display text-2xl font-extrabold text-slate-900">{{ $spamCount }}</p>
     </a>
+    <a href="{{ route('inbox.archive') }}" class="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-200">
+        <span class="text-sm font-medium text-slate-500">Arsip</span>
+        <p class="mt-3 font-display text-2xl font-extrabold text-slate-900">{{ $archivedCount }}</p>
+    </a>
     <div class="rounded-2xl border border-slate-200 bg-white p-5">
         <span class="text-sm font-medium text-slate-500">Alamat email</span>
         <p class="mt-3 truncate text-sm font-bold text-slate-800">{{ auth()->user()->email }}</p>
     </div>
 </div>
-
-@if($latestOtp)
-    <div class="mb-6 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 to-indigo-50 p-5">
-        <p class="text-xs font-bold uppercase tracking-[.16em] text-violet-700">Kode OTP terbaru</p>
-        <p class="mt-2 font-display text-3xl font-extrabold tracking-[.2em] text-slate-900">{{ $latestOtp['code'] }}</p>
-        <p class="mt-1 text-xs text-slate-500">Dari {{ $latestOtp['message']->from_email }} · {{ $latestOtp['message']->received_at->diffForHumans() }}</p>
-    </div>
-@endif
 
 <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
     <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
@@ -55,13 +51,14 @@
     @else
         <div class="divide-y divide-slate-100">
             @foreach($recentMessages as $message)
-                <a href="{{ route('inbox.show', $message) }}" class="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-indigo-50/40 sm:px-6">
-                    <div class="min-w-0">
+                <div class="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-indigo-50/40 sm:px-6">
+                    <a href="{{ route('inbox.show', $message) }}" class="min-w-0 flex-1">
                         <p class="truncate text-sm {{ $message->read_at ? 'font-medium text-slate-700' : 'font-bold text-slate-900' }}">{{ $message->subject }}</p>
                         <p class="truncate text-xs text-slate-500">{{ $message->from_name }} · {{ $message->preview }}</p>
-                    </div>
+                    </a>
                     <span class="shrink-0 text-xs text-slate-400">{{ $message->received_at->diffForHumans() }}</span>
-                </a>
+                    <form method="POST" action="{{ route('inbox.archive-message', $message) }}" onclick="event.stopPropagation()">@csrf @method('PATCH')<button type="submit" aria-label="Arsipkan email" title="Arsipkan email" class="grid size-9 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-700"><svg viewBox="0 0 24 24" fill="none" class="size-4"><path d="M4 5h16v4H4zM5 9v10h14V9M9 13h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>
+                </div>
             @endforeach
         </div>
     @endif

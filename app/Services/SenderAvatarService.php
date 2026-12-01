@@ -26,11 +26,15 @@ class SenderAvatarService
             return null;
         }
 
-        $hash = md5($normalizedEmail);
-        $path = self::DIRECTORY.'/'.$hash.'.jpg';
+        $hash = hash('sha256', $normalizedEmail);
+        $disk = Storage::disk(self::DISK);
 
-        if (Storage::disk(self::DISK)->exists($path)) {
-            return $path;
+        foreach (['jpg', 'png', 'gif', 'webp'] as $extension) {
+            $path = self::DIRECTORY.'/'.$hash.'.'.$extension;
+
+            if ($disk->exists($path)) {
+                return $path;
+            }
         }
 
         $missKey = "sender-avatar-miss:{$hash}";
@@ -40,7 +44,7 @@ class SenderAvatarService
         }
 
         try {
-            $response = Http::timeout(3)->get("https://www.gravatar.com/avatar/{$hash}", [
+            $response = Http::timeout(3)->get("https://gravatar.com/avatar/{$hash}", [
                 's' => 96,
                 'd' => '404',
             ]);
@@ -48,13 +52,23 @@ class SenderAvatarService
             return null;
         }
 
-        if (! $response->successful() || ! str_starts_with((string) $response->header('Content-Type'), 'image/')) {
+        $contentType = strtolower(trim(explode(';', (string) $response->header('Content-Type'))[0]));
+        $extension = match ($contentType) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/gif' => 'gif',
+            'image/webp' => 'webp',
+            default => null,
+        };
+
+        if (! $response->successful() || $extension === null) {
             Cache::put($missKey, true, now()->addDays(7));
 
             return null;
         }
 
-        Storage::disk(self::DISK)->put($path, $response->body());
+        $path = self::DIRECTORY.'/'.$hash.'.'.$extension;
+        $disk->put($path, $response->body());
 
         return $path;
     }

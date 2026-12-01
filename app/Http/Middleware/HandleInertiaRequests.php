@@ -37,6 +37,9 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'mailboxCounts' => fn () => $request->user()?->role === 'mailbox'
+                ? $request->user()->inboxMessageCounts()
+                : null,
             'auth' => [
                 'user' => $request->user() === null ? null : [
                     'name' => $request->user()->name,

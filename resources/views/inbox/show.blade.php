@@ -42,21 +42,18 @@
                     </div>
                     <h1 class="break-words font-display text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-3xl">{{ $message->subject }}</h1>
                 </div>
-                <form method="POST" action="{{ route('inbox.unread', $message) }}" class="shrink-0">
-                    @csrf @method('PATCH')
-                    <button class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
-                        <svg viewBox="0 0 24 24" fill="none" class="size-4"><path d="M4 7.5 12 13l8-5.5M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-                        Tandai belum dibaca
-                    </button>
-                </form>
+                @if($message->archived_at)
+                    <form method="POST" action="{{ route('inbox.restore-message', $message) }}" class="shrink-0">@csrf @method('PATCH')<button class="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100">Pulihkan dari arsip</button></form>
+                @else
+                    <form method="POST" action="{{ route('inbox.archive-message', $message) }}" class="shrink-0">@csrf @method('PATCH')<button class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">Arsipkan</button></form>
+                @endif
             </div>
 
             <div class="mt-5 flex items-center gap-3">
-                @if($message->from_avatar_path)
-                    <img src="{{ route('inbox.avatar', $message) }}" alt="" class="size-11 shrink-0 rounded-full object-cover">
-                @else
-                    <span class="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-indigo-100 to-violet-100 text-sm font-bold text-indigo-700">{{ strtoupper(substr($message->from_name, 0, 1)) }}</span>
-                @endif
+                <span class="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-indigo-100 to-violet-100 text-sm font-bold text-indigo-700">
+                    <img src="{{ route('inbox.avatar', $message) }}" alt="" class="size-full rounded-full object-cover" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                    <span hidden>{{ strtoupper(substr($message->from_name, 0, 1)) }}</span>
+                </span>
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-bold text-slate-900">{{ $message->from_name }} <span class="font-normal text-slate-500">&lt;{{ $message->from_email }}&gt;</span></p>
                     <p class="truncate text-xs text-slate-500">Kepada {{ auth()->user()->email }}</p>
@@ -65,17 +62,7 @@
             </div>
         </header>
 
-        @if($otpCode)
-            <div class="flex flex-col gap-3 border-b border-violet-100 bg-violet-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-                <div>
-                    <p class="text-[11px] font-bold uppercase tracking-[.16em] text-violet-700">Kode verifikasi</p>
-                    <p class="mt-1 font-display text-2xl font-extrabold tracking-[.2em] text-slate-900">{{ $otpCode }}</p>
-                </div>
-                <button type="button" data-code="{{ $otpCode }}" onclick="navigator.clipboard.writeText(this.dataset.code)" class="self-start rounded-xl bg-white px-4 py-2 text-sm font-bold text-violet-700 shadow-sm ring-1 ring-violet-200 transition hover:bg-violet-50 sm:self-auto">Salin kode</button>
-            </div>
-        @endif
-
-        @if($message->body_html)
+            @if($message->body_html)
             <iframe title="Isi email" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" srcdoc="{{ $emailDocument }}" class="h-[32rem] w-full border-0 bg-white sm:h-[40rem]"></iframe>
         @else
             <div class="min-h-48 whitespace-pre-line break-words px-5 py-6 text-sm leading-7 text-slate-700 sm:px-7 sm:py-8">{{ $message->body }}</div>

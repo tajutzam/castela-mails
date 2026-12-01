@@ -28,16 +28,30 @@ function Brand({ isCollapsed = false }) {
     );
 }
 
-function SidebarLink({ href, icon, label, isActive, isCollapsed }) {
+function SidebarLink({ href, icon, label, count, isActive, isCollapsed }) {
     return (
-        <Link href={href} title={label} className={navigationClass(isActive, isCollapsed)}>
+        <Link
+            href={href}
+            title={count === undefined ? label : `${label} (${count})`}
+            className={`${navigationClass(isActive, isCollapsed)} ${isCollapsed ? 'relative' : ''}`}
+        >
             <Icon name={icon} />
-            <span className={labelClass(isCollapsed)}>{label}</span>
+            <span className={`min-w-0 flex-1 items-center justify-between gap-2 ${isCollapsed ? 'hidden lg:flex' : 'flex'}`}>
+                <span>{label}</span>
+                {count !== undefined && (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-slate-500">{count}</span>
+                )}
+            </span>
+            {count !== undefined && isCollapsed && (
+                <span className="absolute -right-1 -top-1 hidden min-w-4 rounded-full bg-indigo-100 px-1 text-center text-[9px] font-bold tabular-nums text-indigo-700 lg:block">
+                    {count}
+                </span>
+            )}
         </Link>
     );
 }
 
-function Sidebar({ user, url, isCollapsed, isMobileOpen, onCloseMobile }) {
+function Sidebar({ user, mailboxCounts, url, isCollapsed, isMobileOpen, onCloseMobile }) {
     const isInboxActive = url === '/inbox' || url.startsWith('/inbox/');
 
     return (
@@ -95,18 +109,15 @@ function Sidebar({ user, url, isCollapsed, isMobileOpen, onCloseMobile }) {
                     </>
                 )}
                 <SidebarLink href="/dashboard" icon="dashboard" label="Dashboard" isActive={url === '/dashboard'} isCollapsed={isCollapsed} />
-                <SidebarLink href="/inbox" icon="inbox" label="Inbox" isActive={isInboxActive} isCollapsed={isCollapsed} />
-                <SidebarLink href="/spam" icon="spam" label="Spam" isActive={url === '/spam'} isCollapsed={isCollapsed} />
+                <SidebarLink href="/inbox" icon="inbox" label="Inbox" count={mailboxCounts?.inbox} isActive={isInboxActive} isCollapsed={isCollapsed} />
+                <SidebarLink href="/spam" icon="spam" label="Spam" count={mailboxCounts?.spam} isActive={url === '/spam'} isCollapsed={isCollapsed} />
+                <SidebarLink href="/archive" icon="archive" label="Arsip" count={mailboxCounts?.archive} isActive={url === '/archive'} isCollapsed={isCollapsed} />
             </nav>
 
             <div className="mt-auto space-y-3 p-4">
                 <div className={`rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 ${labelClass(isCollapsed)}`}>
-                    <div className="flex items-center gap-2 text-xs font-bold text-indigo-800">
-                        <span className="size-2 rounded-full bg-emerald-500" />
-                        Mode demo aktif
-                    </div>
                     <p className="mt-1.5 text-[11px] leading-relaxed text-indigo-700/75">
-                        Mailbox hosting belum terhubung. Data inbox saat ini adalah contoh.
+                        Kamu masuk sebagai <span className="font-semibold">{user.name}</span> ({user.email}).
                     </p>
                 </div>
                 <Link
@@ -139,7 +150,7 @@ function MagicLoginBanner({ expiresAt }) {
 }
 
 export default function AppLayout({ title, children }) {
-    const { auth, magicLoginExpiresAt, syncOnLogin } = usePage().props;
+    const { auth, mailboxCounts, magicLoginExpiresAt, syncOnLogin } = usePage().props;
     const currentUrl = usePage().url.split('?')[0];
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
         () => typeof window !== 'undefined' && window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true',
@@ -184,6 +195,7 @@ export default function AppLayout({ title, children }) {
                         )}
                         <Sidebar
                             user={auth.user}
+                            mailboxCounts={mailboxCounts}
                             url={currentUrl}
                             isCollapsed={isSidebarCollapsed}
                             isMobileOpen={isMobileSidebarOpen}
@@ -231,7 +243,7 @@ export default function AppLayout({ title, children }) {
                             <div className="flex shrink-0 items-center gap-3">
                                 <span className="hidden items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:flex">
                                     <span className="size-1.5 rounded-full bg-emerald-500" />
-                                    Demo environment
+                                    {auth.user.isAdmin ? 'Administrator' : 'Pengguna'}
                                 </span>
                                 <span className="grid size-9 place-items-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
                                     {auth.user.name.charAt(0).toUpperCase()}

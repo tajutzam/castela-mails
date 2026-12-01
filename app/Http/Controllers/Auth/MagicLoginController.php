@@ -13,7 +13,7 @@ use Inertia\Response as InertiaResponse;
 
 class MagicLoginController extends Controller
 {
-    private const string INVALID_LINK_MESSAGE = 'Link login tidak valid atau sudah kedaluwarsa.';
+    private const INVALID_LINK_MESSAGE = 'Link login tidak valid atau sudah kedaluwarsa.';
 
     public function confirm(Request $request, string $token): InertiaResponse|RedirectResponse
     {

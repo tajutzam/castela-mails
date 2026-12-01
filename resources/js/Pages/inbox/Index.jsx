@@ -3,10 +3,9 @@ import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '../../Components/AppLayout';
 import Icon from '../../Components/Icon';
 import MessageRow from '../../Components/MessageRow';
-import OtpCard from '../../Components/OtpCard';
 import { useToast } from '../../Components/Toast';
 
-export default function Index({ messages, unreadCount, isSpam, syncError, latestOtp }) {
+export default function Index({ messages, unreadCount, isSpam, isArchived, syncError }) {
     const { auth, errors } = usePage().props;
     const toast = useToast();
     const syncErrorMessage = errors?.sync ?? syncError;
@@ -16,7 +15,7 @@ export default function Index({ messages, unreadCount, isSpam, syncError, latest
     }, [syncErrorMessage, toast]);
 
     const isLiveMailbox = auth.user.isLiveMailbox;
-    const title = isSpam ? 'Spam' : 'Kotak masuk';
+    const title = isArchived ? 'Arsip' : isSpam ? 'Spam' : 'Kotak masuk';
 
     return (
         <AppLayout title={title}>
@@ -31,7 +30,7 @@ export default function Index({ messages, unreadCount, isSpam, syncError, latest
                         <span className="text-indigo-600">.</span>
                     </h1>
                     <p className="mt-2 text-sm text-slate-500">
-                        Halo, {auth.user.name}. {isSpam ? 'Pesan yang terdeteksi sebagai spam ada di sini.' : 'Ini pesan yang masuk ke akun kamu.'}
+                        Halo, {auth.user.name}. {isArchived ? 'Email yang kamu arsipkan.' : isSpam ? 'Pesan yang terdeteksi sebagai spam ada di sini.' : 'Ini pesan yang masuk ke akun kamu.'}
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -48,8 +47,6 @@ export default function Index({ messages, unreadCount, isSpam, syncError, latest
                 </div>
             </div>
 
-
-            {latestOtp && <OtpCard otp={latestOtp} />}
 
             <div className="mb-5 grid gap-4 sm:grid-cols-3">
                 <div className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -85,11 +82,11 @@ export default function Index({ messages, unreadCount, isSpam, syncError, latest
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
                     <div className="flex items-center gap-3">
                         <span className="grid size-9 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
-                            <Icon name={isSpam ? 'spam' : 'inbox'} />
+                            <Icon name={isArchived ? 'archive' : isSpam ? 'spam' : 'inbox'} />
                         </span>
                         <div>
-                            <h2 className="text-sm font-bold text-slate-800">{isSpam ? 'Spam' : 'Inbox'}</h2>
-                            <p className="text-xs text-slate-400">Pesan terbaru terlebih dahulu</p>
+                            <h2 className="text-sm font-bold text-slate-800">{title}</h2>
+                            <p className="text-xs text-slate-400">{isArchived ? 'Email tersimpan tanpa menghapusnya' : 'Pesan terbaru terlebih dahulu'}</p>
                         </div>
                     </div>
                     <span
@@ -107,16 +104,16 @@ export default function Index({ messages, unreadCount, isSpam, syncError, latest
                         <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-slate-100 text-slate-400">
                             <Icon name="inbox" className="size-6" />
                         </span>
-                        <h3 className="mt-4 text-sm font-bold text-slate-800">Inbox masih kosong</h3>
+                        <h3 className="mt-4 text-sm font-bold text-slate-800">{isArchived ? 'Arsip masih kosong' : isSpam ? 'Tidak ada email spam' : 'Inbox masih kosong'}</h3>
                         <p className="mt-1 text-sm text-slate-500">
-                            {isSpam ? 'Tidak ada email spam.' : 'Email baru akan muncul di sini.'}
+                            {isArchived ? 'Email yang diarsipkan akan muncul di sini.' : isSpam ? 'Pesan spam akan muncul di sini.' : 'Email baru akan muncul di sini.'}
                         </p>
                     </div>
                 ) : (
                     <>
                         <div className="divide-y divide-slate-100">
                             {messages.data.map((message) => (
-                                <MessageRow key={message.id} message={message} />
+                                <MessageRow key={message.id} message={message} isArchived={isArchived} />
                             ))}
                         </div>
                         {(messages.prev_page_url || messages.next_page_url) && (

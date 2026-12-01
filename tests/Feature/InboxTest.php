@@ -12,12 +12,12 @@ class InboxTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_inbox_shows_latest_otp_code_from_claude(): void
+    public function test_inbox_displays_email_without_extracting_a_separate_otp_code(): void
     {
         $mailbox = User::factory()->create(['role' => 'mailbox']);
-        InboxMessage::factory()->for($mailbox)->create([
-            'from_email' => 'no-reply@anthropic.com',
-            'subject' => 'Your Claude verification code',
+        $message = InboxMessage::factory()->for($mailbox)->create([
+            'from_email' => 'no-reply@example.com',
+            'subject' => 'Your verification code',
             'body' => 'Enter this code: 482913 to activate your account.',
             'received_at' => now(),
         ]);
@@ -26,8 +26,10 @@ class InboxTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('inbox/Index')
-                ->where('latestOtp.otp_code', '482913')
-                ->where('isSpam', false));
+                ->where('isSpam', false)
+                ->where('messages.data.0.subject', $message->subject)
+                ->missing('latestOtp')
+                ->missing('messages.data.0.otp_code'));
     }
 
     public function test_message_page_passes_sanitized_html_document_to_the_sandboxed_frame(): void
@@ -43,7 +45,8 @@ class InboxTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('inbox/Show')
                 ->where('message.id', $message->id)
-                ->whereNot('message.email_document', null));
+                ->where('message.body', 'Teks biasa')
+                ->where('message.email_document', fn (string $document) => str_contains($document, '<p>Halo <strong>dunia</strong></p>')));
     }
 
     public function test_first_login_defers_inbox_sync_to_the_progress_modal(): void
@@ -53,7 +56,7 @@ class InboxTest extends TestCase
             'provisioning_status' => 'active',
         ]);
 
-        $this->post('/login', [
+        $this->withHeader('Sec-Fetch-Site', 'same-origin')->post('/login', [
             'email' => $mailbox->email,
             'password' => 'password',
         ])->assertRedirect(route('inbox.index'))
@@ -99,17 +102,65 @@ class InboxTest extends TestCase
                 ->where('messages.data.0.subject', $spamMessage->subject));
     }
 
-    public function test_dashboard_summarizes_inbox_spam_and_latest_otp(): void
+    public function test_sidebar_counts_inbox_spam_and_archive_messages(): void
     {
         $mailbox = User::factory()->create(['role' => 'mailbox']);
-        InboxMessage::factory()->for($mailbox)->create(['from_email' => 'no-reply@anthropic.com', 'subject' => 'Your Claude verification code', 'body' => 'Enter this code: 482913', 'received_at' => now()]);
+        InboxMessage::factory()->for($mailbox)->create();
         InboxMessage::factory()->for($mailbox)->create(['is_spam' => true]);
+        InboxMessage::factory()->for($mailbox)->create(['archived_at' => now()]);
+
+        $this->actingAs($mailbox)->get(route('inbox.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('mailboxCounts.inbox', 1)
+                ->where('mailboxCounts.spam', 1)
+                ->where('mailboxCounts.archive', 1));
+    }
+
+    public function test_dashboard_summarizes_inbox_spam_and_archived_messages(): void
+    {
+        $mailbox = User::factory()->create(['role' => 'mailbox']);
+        InboxMessage::factory()->for($mailbox)->create();
+        InboxMessage::factory()->for($mailbox)->create(['is_spam' => true]);
+        InboxMessage::factory()->for($mailbox)->create(['archived_at' => now()]);
 
         $this->actingAs($mailbox)->get(route('inbox.dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('inbox/Dashboard')
+                ->where('inboxTotal', 1)
                 ->where('spamCount', 1)
-                ->where('latestOtp.otp_code', '482913'));
+                ->where('archivedCount', 1));
+    }
+
+    public function test_user_can_archive_and_restore_only_their_own_email(): void
+    {
+        $mailbox = User::factory()->create(['role' => 'mailbox']);
+        $otherMailbox = User::factory()->create(['role' => 'mailbox']);
+        $message = InboxMessage::factory()->for($mailbox)->create(['archived_at' => null]);
+        $otherMessage = InboxMessage::factory()->for($otherMailbox)->create();
+
+        $this->actingAs($mailbox)
+            ->withHeader('Sec-Fetch-Site', 'same-origin')
+            ->patch(route('inbox.archive-message', $message))
+            ->assertRedirect(route('inbox.index'));
+
+        $this->assertNotNull($message->fresh()->archived_at);
+        $this->get(route('inbox.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->has('messages.data', 0));
+        $this->get(route('inbox.archive'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('isArchived', true)
+                ->has('messages.data', 1)
+                ->where('messages.data.0.id', $message->id));
+
+        $this->patch(route('inbox.restore-message', $message))
+            ->assertRedirect(route('inbox.archive'));
+
+        $this->assertNull($message->fresh()->archived_at);
+        $this->patch(route('inbox.archive-message', $otherMessage))->assertNotFound();
+        $this->assertNull($otherMessage->fresh()->archived_at);
     }
 }

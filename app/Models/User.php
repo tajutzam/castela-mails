@@ -34,6 +34,24 @@ class User extends Authenticatable
         return $this->hasMany(MagicLoginLink::class);
     }
 
+    /**
+     * @return array{inbox: int, spam: int, archive: int}
+     */
+    public function inboxMessageCounts(): array
+    {
+        $counts = $this->inboxMessages()
+            ->selectRaw('COUNT(CASE WHEN is_spam = ? AND archived_at IS NULL THEN id END) AS inbox_count', [false])
+            ->selectRaw('COUNT(CASE WHEN is_spam = ? AND archived_at IS NULL THEN id END) AS spam_count', [true])
+            ->selectRaw('COUNT(CASE WHEN archived_at IS NOT NULL THEN id END) AS archive_count')
+            ->first();
+
+        return [
+            'inbox' => (int) $counts->inbox_count,
+            'spam' => (int) $counts->spam_count,
+            'archive' => (int) $counts->archive_count,
+        ];
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

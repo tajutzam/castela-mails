@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '../../Components/AppLayout';
-import OtpCard from '../../Components/OtpCard';
 import { useToast } from '../../Components/Toast';
+import Icon from '../../Components/Icon';
 
-export default function Dashboard({ inboxTotal, unreadCount, spamCount, recentMessages, latestOtp, syncError }) {
+export default function Dashboard({ inboxTotal, unreadCount, spamCount, archivedCount, recentMessages, syncError }) {
     const toast = useToast();
 
     useEffect(() => {
@@ -30,7 +30,7 @@ export default function Dashboard({ inboxTotal, unreadCount, spamCount, recentMe
             </div>
 
 
-            <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
                 <Link href="/inbox" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-200">
                     <span className="text-sm font-medium text-slate-500">Inbox</span>
                     <p className="mt-3 font-display text-2xl font-extrabold text-slate-900">{inboxTotal}</p>
@@ -43,13 +43,15 @@ export default function Dashboard({ inboxTotal, unreadCount, spamCount, recentMe
                     <span className="text-sm font-medium text-slate-500">Spam</span>
                     <p className="mt-3 font-display text-2xl font-extrabold text-slate-900">{spamCount}</p>
                 </Link>
+                <Link href="/archive" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-200">
+                    <span className="text-sm font-medium text-slate-500">Arsip</span>
+                    <p className="mt-3 font-display text-2xl font-extrabold text-slate-900">{archivedCount}</p>
+                </Link>
                 <div className="rounded-2xl border border-slate-200 bg-white p-5">
                     <span className="text-sm font-medium text-slate-500">Alamat email</span>
                     <p className="mt-3 truncate text-sm font-bold text-slate-800">{auth.user.email}</p>
                 </div>
             </div>
-
-            {latestOtp && <OtpCard otp={latestOtp} />}
 
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                 <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
@@ -67,21 +69,26 @@ export default function Dashboard({ inboxTotal, unreadCount, spamCount, recentMe
                 ) : (
                     <div className="divide-y divide-slate-100">
                         {recentMessages.map((message) => (
-                            <Link
-                                key={message.id}
-                                href={message.url}
-                                className="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-indigo-50/40 sm:px-6"
-                            >
-                                <div className="min-w-0">
+                            <div key={message.id} className="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-indigo-50/40 sm:px-6">
+                                <Link href={message.url} className="min-w-0 flex-1">
                                     <p className={`truncate text-sm ${message.is_read ? 'font-medium text-slate-700' : 'font-bold text-slate-900'}`}>
                                         {message.subject}
                                     </p>
                                     <p className="truncate text-xs text-slate-500">
                                         {message.from_name} · {message.preview}
                                     </p>
-                                </div>
+                                </Link>
                                 <span className="shrink-0 text-xs text-slate-400">{message.received_human}</span>
-                            </Link>
+                                <button
+                                    type="button"
+                                    onClick={() => router.patch(`/inbox/${message.id}/archive`)}
+                                    aria-label="Arsipkan email"
+                                    title="Arsipkan email"
+                                    className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-700"
+                                >
+                                    <Icon name="archive" />
+                                </button>
+                            </div>
                         ))}
                     </div>
                 )}

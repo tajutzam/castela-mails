@@ -1,11 +1,11 @@
-@extends('layouts.app', ['title' => 'Kotak masuk'])
+@extends('layouts.app', ['title' => $isArchived ? 'Arsip' : ($isSpam ? 'Spam' : 'Kotak masuk')])
 
 @section('content')
 <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
     <div>
         <div class="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-indigo-600"><span class="size-2 rounded-full bg-indigo-500"></span>Personal inbox</div>
-        <h1 class="font-display text-3xl font-extrabold tracking-tight text-slate-900">{{ $isSpam ? 'Spam' : 'Kotak masuk' }}<span class="text-indigo-600">.</span></h1>
-        <p class="mt-2 text-sm text-slate-500">Halo, {{ auth()->user()->name }}. {{ $isSpam ? 'Pesan yang terdeteksi sebagai spam ada di sini.' : 'Ini pesan yang masuk ke akun kamu.' }}</p>
+        <h1 class="font-display text-3xl font-extrabold tracking-tight text-slate-900">{{ $isArchived ? 'Arsip' : ($isSpam ? 'Spam' : 'Kotak masuk') }}<span class="text-indigo-600">.</span></h1>
+        <p class="mt-2 text-sm text-slate-500">Halo, {{ auth()->user()->name }}. {{ $isArchived ? 'Email yang kamu arsipkan.' : ($isSpam ? 'Pesan yang terdeteksi sebagai spam ada di sini.' : 'Ini pesan yang masuk ke akun kamu.') }}</p>
     </div>
     <div class="flex flex-wrap items-center gap-2.5">
         @if($isLiveMailbox)
@@ -38,19 +38,6 @@
     </div>
 @endif
 
-@if($latestOtp)
-    <div class="mb-5 flex flex-col gap-4 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 to-indigo-50 p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <p class="text-xs font-bold uppercase tracking-[.16em] text-violet-700">Kode OTP terbaru</p>
-            <p class="mt-1 text-xs text-slate-500">Dari {{ $latestOtp['message']->from_email }} · {{ $latestOtp['message']->received_at->diffForHumans() }}</p>
-        </div>
-        <div class="flex items-center gap-3">
-            <span class="font-display text-3xl font-extrabold tracking-[.2em] text-slate-900">{{ $latestOtp['code'] }}</span>
-            <button type="button" onclick="navigator.clipboard.writeText('{{ $latestOtp['code'] }}')" class="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-violet-700 shadow-sm ring-1 ring-violet-200 transition hover:bg-violet-50">Salin</button>
-        </div>
-    </div>
-@endif
-
 <div class="mb-5 grid gap-4 sm:grid-cols-3">
     <div class="rounded-2xl border border-slate-200 bg-white p-5"><div class="flex items-center justify-between"><span class="text-sm font-medium text-slate-500">Total email</span><span class="grid size-9 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><svg viewBox="0 0 24 24" fill="none" class="size-5"><path d="M4 7.5 12 13l8-5.5M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></div><p class="mt-3 font-display text-2xl font-extrabold text-slate-900">{{ $messages->total() }}</p></div>
     <div class="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-5"><div class="flex items-center justify-between"><span class="text-sm font-medium text-indigo-800">Belum dibaca</span><span class="grid size-9 place-items-center rounded-xl bg-white text-indigo-600"><svg viewBox="0 0 24 24" fill="none" class="size-5"><path d="M4 7.5 12 13l8-5.5M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 9h.01" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span></div><p class="mt-3 font-display text-2xl font-extrabold text-indigo-900">{{ $unreadCount }}</p></div>
@@ -61,7 +48,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
         <div class="flex items-center gap-3">
             <span class="grid size-9 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><svg viewBox="0 0 24 24" fill="none" class="size-5"><path d="M4 7.5 12 13l8-5.5M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
-            <div><h2 class="text-sm font-bold text-slate-800">{{ $isSpam ? 'Spam' : 'Inbox' }}</h2><p class="text-xs text-slate-400">Pesan terbaru terlebih dahulu</p></div>
+            <div><h2 class="text-sm font-bold text-slate-800">{{ $isArchived ? 'Arsip' : ($isSpam ? 'Spam' : 'Inbox') }}</h2><p class="text-xs text-slate-400">{{ $isArchived ? 'Email tersimpan, dapat dipulihkan kapan saja' : 'Pesan terbaru terlebih dahulu' }}</p></div>
         </div>
         <span class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold {{ $isLiveMailbox ? 'border-emerald-100 bg-emerald-50 text-emerald-800' : 'border-amber-100 bg-amber-50 text-amber-800' }}">
             <span class="size-1.5 rounded-full {{ $isLiveMailbox ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
@@ -69,29 +56,24 @@
         </span>
     </div>
     @if($messages->isEmpty())
-        <div class="px-6 py-16 text-center"><span class="mx-auto grid size-14 place-items-center rounded-2xl bg-slate-100 text-slate-400"><svg viewBox="0 0 24 24" fill="none" class="size-7"><path d="M4 7.5 12 13l8-5.5M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span><h3 class="mt-4 text-sm font-bold text-slate-800">Inbox masih kosong</h3><p class="mt-1 text-sm text-slate-500">{{ $isSpam ? 'Tidak ada email spam.' : 'Email baru akan muncul di sini.' }}</p></div>
+        <div class="px-6 py-16 text-center"><span class="mx-auto grid size-14 place-items-center rounded-2xl bg-slate-100 text-slate-400"><svg viewBox="0 0 24 24" fill="none" class="size-7"><path d="M4 7.5 12 13l8-5.5M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span><h3 class="mt-4 text-sm font-bold text-slate-800">{{ $isArchived ? 'Arsip masih kosong' : ($isSpam ? 'Tidak ada email spam' : 'Inbox masih kosong') }}</h3><p class="mt-1 text-sm text-slate-500">{{ $isArchived ? 'Email yang diarsipkan akan muncul di sini.' : ($isSpam ? 'Pesan spam akan muncul di sini.' : 'Email baru akan muncul di sini.') }}</p></div>
     @else
         <div class="divide-y divide-slate-100">
         @foreach($messages as $message)
             @php
                 $isSpam = ($message->is_spam ?? false) || str_starts_with($message->subject, '[SPAM]');
             @endphp
-            <a href="{{ route('inbox.show', $message) }}" class="group flex items-start gap-3 px-5 py-4 transition hover:bg-indigo-50/40 sm:items-center sm:gap-4 sm:px-6 {{ $message->read_at ? '' : 'bg-indigo-50/25' }}">
+            <div class="group flex items-start gap-3 px-5 py-4 transition hover:bg-indigo-50/40 sm:items-center sm:gap-4 sm:px-6 {{ $message->read_at ? '' : 'bg-indigo-50/25' }}">
+                <a href="{{ route('inbox.show', $message) }}" class="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
                 <span class="relative mt-1 grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-slate-100 to-slate-200 text-sm font-bold text-slate-600 sm:mt-0 {{ $message->read_at ? '' : 'from-indigo-100 to-violet-100 text-indigo-700' }}">
-                    @if($message->from_avatar_path)
-                        <img src="{{ route('inbox.avatar', $message) }}" alt="" class="size-full rounded-full object-cover" loading="lazy">
-                    @else
-                        {{ strtoupper(substr($message->from_name, 0, 1)) }}
-                    @endif
+                    <img src="{{ route('inbox.avatar', $message) }}" alt="" class="size-full rounded-full object-cover" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                    <span hidden>{{ strtoupper(substr($message->from_name, 0, 1)) }}</span>
                     @if(!$message->read_at)<span class="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-white bg-indigo-500"></span>@endif
                 </span>
                 <span class="min-w-0 flex-1">
                     <span class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                         <span class="truncate text-sm {{ $message->read_at ? 'font-medium text-slate-700' : 'font-extrabold text-slate-900' }}">
                             {{ $message->from_name }} <span class="font-normal text-slate-400">&lt;{{ $message->from_email }}&gt;</span>
-                            @if($otpCodes->has($message->id))
-                                <span class="ml-1.5 inline-flex items-center rounded bg-violet-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-violet-700">OTP {{ $otpCodes->get($message->id) }}</span>
-                            @endif
                             @if($isSpam)
                                 <span class="ml-1.5 inline-flex items-center rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-rose-700">Spam</span>
                             @endif
@@ -101,8 +83,15 @@
                     <span class="mt-1 block truncate text-sm {{ $message->read_at ? 'font-medium text-slate-600' : 'font-bold text-slate-800' }}">{{ $message->subject }}</span>
                     <span class="mt-1 block truncate text-xs text-slate-400">{{ $message->preview }}</span>
                 </span>
-                <svg viewBox="0 0 24 24" fill="none" class="mt-3 hidden size-4 shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500 sm:block"><path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </a>
+                </a>
+                <span class="flex shrink-0 items-center gap-1">
+                    <form method="POST" action="{{ route($isArchived ? 'inbox.restore-message' : 'inbox.archive-message', $message) }}">
+                        @csrf @method('PATCH')
+                        <button type="submit" aria-label="{{ $isArchived ? 'Pulihkan email' : 'Arsipkan email' }}" title="{{ $isArchived ? 'Pulihkan dari arsip' : 'Arsipkan email' }}" class="grid size-9 place-items-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-700"><svg viewBox="0 0 24 24" fill="none" class="size-4"><path d="{{ $isArchived ? 'M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Zm.5 6.5h4l1.5 2h4l1.5-2h4' : 'M4 5h16v4H4zM5 9v10h14V9M9 13h6' }}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    </form>
+                    <svg viewBox="0 0 24 24" fill="none" class="hidden size-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-indigo-500 sm:block"><path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+            </div>
         @endforeach
         </div>
         <div class="border-t border-slate-100 px-6 py-4">{{ $messages->links() }}</div>

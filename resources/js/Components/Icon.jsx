@@ -29,6 +29,11 @@ const paths = {
         </>
     ),
     spam: <path d="M12 3.5 21 19H3L12 3.5Zm0 6v4.5m0 3h.01" />,
+    archive: (
+        <>
+            <path d="M4 5h16v4H4zM5 9v10h14V9M9 13h6" />
+        </>
+    ),
     dashboard: <path d="M4 4h6.5v7H4V4Zm9.5 0H20v4h-6.5V4ZM4 14h6.5v6H4v-6Zm9.5-3H20v9h-6.5v-9Z" />,
     logout: <path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H10m4-3 4-4-4-4m4 4H9" />,
     plus: <path d="M12 5v14m-7-7h14" />,

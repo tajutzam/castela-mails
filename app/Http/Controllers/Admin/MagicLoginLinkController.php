@@ -17,10 +17,9 @@ use Inertia\Response as InertiaResponse;
 
 class MagicLoginLinkController extends Controller
 {
-    private const int MAX_DURATION_MINUTES = 43200;
+    private const MAX_DURATION_MINUTES = 43200;
 
-    /** @var array<string, array{minutes: int, label: string}> */
-    private const array DURATION_UNITS = [
+    private const DURATION_UNITS = [
         'minutes' => ['minutes' => 1, 'label' => 'menit'],
         'hours' => ['minutes' => 60, 'label' => 'jam'],
         'days' => ['minutes' => 1440, 'label' => 'hari'],

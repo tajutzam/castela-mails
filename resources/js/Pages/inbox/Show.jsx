@@ -55,14 +55,37 @@ export default function Show({ message }) {
                                     {message.subject}
                                 </h1>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => router.patch(`/inbox/${message.id}/unread`)}
-                                className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                            >
-                                <Icon name="mail" className="size-3.5" />
-                                Tandai belum dibaca
-                            </button>
+                            <div className="flex flex-wrap gap-2">
+                                {message.is_archived ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => router.patch(`/inbox/${message.id}/restore`)}
+                                        className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                                    >
+                                        <Icon name="inbox" className="size-3.5" />
+                                        Pulihkan dari arsip
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => router.patch(`/inbox/${message.id}/archive`)}
+                                        className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                    >
+                                        <Icon name="archive" className="size-3.5" />
+                                        Arsipkan
+                                    </button>
+                                )}
+                                {!message.is_archived && (
+                                    <button
+                                        type="button"
+                                        onClick={() => router.patch(`/inbox/${message.id}/unread`)}
+                                        className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                    >
+                                        <Icon name="mail" className="size-3.5" />
+                                        Tandai belum dibaca
+                                    </button>
+                                )}
+                            </div>
                         </div>
 
                         <div className="mt-5 flex items-center gap-3">
@@ -78,22 +101,6 @@ export default function Show({ message }) {
                             </time>
                         </div>
                     </header>
-
-                    {message.otp_code && (
-                        <div className="flex flex-col gap-3 border-b border-violet-100 bg-violet-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-                            <div>
-                                <p className="text-[11px] font-bold uppercase tracking-[.16em] text-violet-700">Kode verifikasi</p>
-                                <p className="mt-1 font-display text-2xl font-extrabold tracking-[.2em] text-slate-900">{message.otp_code}</p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => navigator.clipboard.writeText(message.otp_code)}
-                                className="self-start rounded-xl bg-white px-4 py-2 text-sm font-bold text-violet-700 shadow-sm ring-1 ring-violet-200 transition hover:bg-violet-50 sm:self-center"
-                            >
-                                Salin kode
-                            </button>
-                        </div>
-                    )}
 
                     {message.email_document ? (
                         <iframe

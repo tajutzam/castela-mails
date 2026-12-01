@@ -43,11 +43,15 @@
                         </a>
                         <a href="{{ route('inbox.index') }}" class="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold {{ request()->routeIs('inbox.index', 'inbox.show') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800' }}">
                             <svg viewBox="0 0 24 24" fill="none" class="size-[18px]" aria-hidden="true"><path d="M4 7.5 12 13l8-5.5M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            Inbox
+                            <span class="flex min-w-0 flex-1 items-center justify-between gap-2">Inbox<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-slate-500">{{ $mailboxCounts['inbox'] ?? 0 }}</span></span>
                         </a>
                         <a href="{{ route('inbox.spam') }}" class="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold {{ request()->routeIs('inbox.spam') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800' }}">
                             <svg viewBox="0 0 24 24" fill="none" class="size-[18px]" aria-hidden="true"><path d="M12 3.5 21 19H3L12 3.5Zm0 6v4.5m0 3h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            Spam
+                            <span class="flex min-w-0 flex-1 items-center justify-between gap-2">Spam<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-slate-500">{{ $mailboxCounts['spam'] ?? 0 }}</span></span>
+                        </a>
+                        <a href="{{ route('inbox.archive') }}" class="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold {{ request()->routeIs('inbox.archive') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800' }}">
+                            <svg viewBox="0 0 24 24" fill="none" class="size-[18px]" aria-hidden="true"><path d="M4 5h16v4H4zM5 9v10h14V9M9 13h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <span class="flex min-w-0 flex-1 items-center justify-between gap-2">Arsip<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-slate-500">{{ $mailboxCounts['archive'] ?? 0 }}</span></span>
                         </a>
                     @endif
                 </nav>

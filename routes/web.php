@@ -43,8 +43,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [InboxController::class, 'dashboard'])->name('inbox.dashboard');
     Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
     Route::get('/spam', [InboxController::class, 'spam'])->name('inbox.spam');
+    Route::get('/archive', [InboxController::class, 'archive'])->name('inbox.archive');
     Route::post('/inbox/sync', [InboxController::class, 'sync'])->name('inbox.sync');
     Route::get('/inbox/{message}', [InboxController::class, 'show'])->name('inbox.show');
     Route::get('/inbox/{message}/avatar', [InboxController::class, 'avatar'])->name('inbox.avatar');
+    Route::patch('/inbox/{message}/archive', [InboxController::class, 'archiveMessage'])->name('inbox.archive-message');
+    Route::patch('/inbox/{message}/restore', [InboxController::class, 'restoreMessage'])->name('inbox.restore-message');
     Route::patch('/inbox/{message}/unread', [InboxController::class, 'markUnread'])->name('inbox.unread');
 });
