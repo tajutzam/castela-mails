@@ -14,11 +14,6 @@ class CpanelUapiMailboxProvisioner
         $this->sendRequest('add_pop', $email, $password);
     }
 
-    public function changePassword(string $email, string $password): void
-    {
-        $this->sendRequest('passwd_pop', $email, $password);
-    }
-
     public function delete(string $email): void
     {
         $this->sendRequest('delete_pop', $email, null);
@@ -77,7 +72,7 @@ class CpanelUapiMailboxProvisioner
                     ->asForm()
                     ->post($baseUrl.'/execute/Email/'.$action, $payload);
             } else {
-                $cookieJar = new CookieJar();
+                $cookieJar = new CookieJar;
 
                 $loginResponse = Http::withOptions(['cookies' => $cookieJar])
                     ->acceptJson()
@@ -127,7 +122,6 @@ class CpanelUapiMailboxProvisioner
         }
     }
 
-
     /**
      * Mengambil daftar akun email yang terdaftar di cPanel.
      *
@@ -157,7 +151,7 @@ class CpanelUapiMailboxProvisioner
                         'regex' => '@'.preg_quote($domain, '/').'$',
                     ]);
             } else {
-                $cookieJar = new CookieJar();
+                $cookieJar = new CookieJar;
 
                 $loginResponse = Http::withOptions(['cookies' => $cookieJar])
                     ->acceptJson()
@@ -199,5 +193,4 @@ class CpanelUapiMailboxProvisioner
 
         return $result['data'] ?? [];
     }
-
 }

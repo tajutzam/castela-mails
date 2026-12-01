@@ -8,24 +8,25 @@ use Illuminate\Support\Str;
 
 class MailboxProvisioningService
 {
+    public const MAILBOX_PASSWORD = 'Rahasia123!@#';
+
     public function __construct(
         private CpanelUapiMailboxProvisioner $cpanel,
         private DemoMailboxProvisioner $demo,
     ) {}
 
-    public function create(User $mailbox, string $email, string $mailboxPassword): void
+    public function create(User $mailbox, string $email): void
     {
         if (config('services.cpanel.enabled')) {
-            $this->cpanel->create($email, $mailboxPassword);
+            $this->cpanel->create($email, self::MAILBOX_PASSWORD);
             $status = 'active';
         } else {
-            $this->demo->create($email, $mailboxPassword);
+            $this->demo->create($email, self::MAILBOX_PASSWORD);
             $status = 'demo';
         }
 
         $mailbox->forceFill([
             'email' => $email,
-            'mailbox_password' => $mailboxPassword,
             'provisioning_status' => $status,
             'provisioning_error' => null,
         ])->save();
@@ -42,24 +43,6 @@ class MailboxProvisioningService
         }
 
         $this->cpanel->delete($mailbox->email);
-    }
-
-    public function changePassword(User $mailbox, string $mailboxPassword): void
-    {
-        if ($mailbox->provisioning_status === 'active') {
-            if (! config('services.cpanel.enabled')) {
-                throw new MailboxProvisioningException('Aktifkan kembali integrasi cPanel sebelum mengubah password mailbox live.');
-            }
-
-            $this->cpanel->changePassword($mailbox->email, $mailboxPassword);
-        } else {
-            $this->demo->create($mailbox->email, $mailboxPassword);
-        }
-
-        $mailbox->forceFill([
-            'mailbox_password' => $mailboxPassword,
-            'provisioning_error' => null,
-        ])->save();
     }
 
     /**
@@ -102,7 +85,6 @@ class MailboxProvisioningService
                     'email' => $normalizedEmail,
                     'password' => Hash::make(Str::random(24)), // Login via Magic Link atau di-reset admin
                     'role' => 'mailbox',
-                    'mailbox_password' => null, // Diisi admin lewat menu Edit -> Set Mailbox Password
                     'provisioning_status' => 'active',
                     'provisioning_error' => null,
                 ]);

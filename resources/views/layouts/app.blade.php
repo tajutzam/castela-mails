@@ -37,9 +37,17 @@
                         </a>
                     @else
                         <span class="hidden px-3 pb-2 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400 lg:block">Email</span>
-                        <a href="{{ route('inbox.index') }}" class="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold {{ request()->routeIs('inbox.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800' }}">
+                        <a href="{{ route('inbox.dashboard') }}" class="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold {{ request()->routeIs('inbox.dashboard') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800' }}">
+                            <svg viewBox="0 0 24 24" fill="none" class="size-[18px]" aria-hidden="true"><path d="M4 4h6.5v7H4V4Zm9.5 0H20v4h-6.5V4ZM4 14h6.5v6H4v-6Zm9.5-3H20v9h-6.5v-9Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                            Dashboard
+                        </a>
+                        <a href="{{ route('inbox.index') }}" class="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold {{ request()->routeIs('inbox.index', 'inbox.show') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800' }}">
                             <svg viewBox="0 0 24 24" fill="none" class="size-[18px]" aria-hidden="true"><path d="M4 7.5 12 13l8-5.5M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            Kotak masuk
+                            Inbox
+                        </a>
+                        <a href="{{ route('inbox.spam') }}" class="flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold {{ request()->routeIs('inbox.spam') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800' }}">
+                            <svg viewBox="0 0 24 24" fill="none" class="size-[18px]" aria-hidden="true"><path d="M12 3.5 21 19H3L12 3.5Zm0 6v4.5m0 3h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            Spam
                         </a>
                     @endif
                 </nav>

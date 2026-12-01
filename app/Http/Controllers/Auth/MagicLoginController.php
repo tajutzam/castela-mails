@@ -7,21 +7,26 @@ use App\Models\MagicLoginLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
+use Illuminate\Support\Facades\URL;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class MagicLoginController extends Controller
 {
-    public function confirm(Request $request, string $token): View|RedirectResponse
+    private const string INVALID_LINK_MESSAGE = 'Link login tidak valid atau sudah kedaluwarsa.';
+
+    public function confirm(Request $request, string $token): InertiaResponse|RedirectResponse
     {
         $magicLoginLink = $this->findValidLink($token);
 
-        abort_unless($magicLoginLink, 403, 'Link login tidak valid, sudah digunakan, atau kedaluwarsa.');
+        abort_unless($magicLoginLink, 403, self::INVALID_LINK_MESSAGE);
 
-        return view('auth.magic-login-confirmation', [
-            'token' => $token,
-            'expiresAt' => $magicLoginLink->expires_at,
-            'mailbox' => $magicLoginLink->user,
+        return Inertia::render('auth/MagicLoginConfirmation', [
+            'mailbox' => [
+                'email' => $magicLoginLink->user->email,
+            ],
+            'expiresAt' => $magicLoginLink->expires_at->format('d M Y H:i'),
+            'action' => URL::temporarySignedRoute('magic-login.authenticate', $magicLoginLink->expires_at, ['token' => $token]),
         ]);
     }
 
@@ -29,26 +34,13 @@ class MagicLoginController extends Controller
     {
         $magicLoginLink = $this->findValidLink($token);
 
-        abort_unless($magicLoginLink, 403, 'Link login tidak valid, sudah digunakan, atau kedaluwarsa.');
+        abort_unless($magicLoginLink, 403, self::INVALID_LINK_MESSAGE);
 
-        DB::transaction(function () use ($magicLoginLink, $request): void {
-            $lockedLink = MagicLoginLink::query()
-                ->whereKey($magicLoginLink->id)
-                ->lockForUpdate()
-                ->first();
+        Auth::login($magicLoginLink->user);
+        $request->session()->regenerate();
+        $request->session()->put('magic_login_expires_at', $magicLoginLink->expires_at->format('d M Y H:i'));
 
-            abort_unless(
-                $lockedLink && $lockedLink->used_at === null && $lockedLink->expires_at->isFuture(),
-                403,
-                'Link login tidak valid, sudah digunakan, atau kedaluwarsa.',
-            );
-
-            $lockedLink->update(['used_at' => now()]);
-            Auth::login($lockedLink->user);
-            $request->session()->regenerate();
-        });
-
-        return redirect()->route('inbox.index');
+        return redirect()->route('inbox.dashboard');
     }
 
     private function findValidLink(string $token): ?MagicLoginLink
@@ -58,7 +50,6 @@ class MagicLoginController extends Controller
         return MagicLoginLink::query()
             ->with('user')
             ->where('token_hash', $tokenHash)
-            ->whereNull('used_at')
             ->where('expires_at', '>', now())
             ->first();
     }

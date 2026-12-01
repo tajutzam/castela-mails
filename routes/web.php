@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect()->route(auth()->check()
-        ? (auth()->user()->isAdmin() ? 'admin.mailboxes.index' : 'inbox.index')
+        ? (auth()->user()->isAdmin() ? 'admin.mailboxes.index' : 'inbox.dashboard')
         : 'login');
 })->name('home');
 
@@ -40,8 +40,11 @@ Route::middleware('auth')->group(function () {
         Route::resource('mailboxes', MailboxController::class)->except('show');
     });
 
+    Route::get('/dashboard', [InboxController::class, 'dashboard'])->name('inbox.dashboard');
     Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
+    Route::get('/spam', [InboxController::class, 'spam'])->name('inbox.spam');
     Route::post('/inbox/sync', [InboxController::class, 'sync'])->name('inbox.sync');
     Route::get('/inbox/{message}', [InboxController::class, 'show'])->name('inbox.show');
+    Route::get('/inbox/{message}/avatar', [InboxController::class, 'avatar'])->name('inbox.avatar');
     Route::patch('/inbox/{message}/unread', [InboxController::class, 'markUnread'])->name('inbox.unread');
 });

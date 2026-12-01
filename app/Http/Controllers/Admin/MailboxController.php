@@ -12,28 +12,40 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class MailboxController extends Controller
 {
-    public function index(): View
+    public function index(): InertiaResponse
     {
         $mailboxes = User::query()
             ->where('role', 'mailbox')
             ->withCount(['inboxMessages as message_count', 'inboxMessages as unread_count' => fn ($query) => $query->whereNull('read_at')])
-            ->with(['magicLoginLinks' => fn ($query) => $query->whereNull('used_at')->where('expires_at', '>', now())->latest()->limit(1)])
+            ->with(['magicLoginLinks' => fn ($query) => $query->where('expires_at', '>', now())->latest()->limit(1)])
             ->latest()
-            ->paginate(10);
+            ->paginate(10)
+            ->through(fn (User $mailbox) => [
+                'id' => $mailbox->id,
+                'name' => $mailbox->name,
+                'email' => $mailbox->email,
+                'is_live' => $mailbox->provisioning_status === 'active',
+                'message_count' => $mailbox->message_count,
+                'unread_count' => $mailbox->unread_count,
+                'has_magic_link' => $mailbox->magicLoginLinks->isNotEmpty(),
+                'created_at' => $mailbox->created_at->format('d M Y'),
+            ]);
 
         $totalMessages = InboxMessage::count();
         $cpanelEnabled = (bool) config('services.cpanel.enabled');
+        $emailDomain = config('services.cpanel.email_domain');
 
-        return view('admin.mailboxes.index', compact('mailboxes', 'totalMessages', 'cpanelEnabled'));
+        return Inertia::render('admin/mailboxes/Index', compact('mailboxes', 'totalMessages', 'cpanelEnabled', 'emailDomain'));
     }
 
-    public function create(): View
+    public function create(): InertiaResponse
     {
-        return view('admin.mailboxes.create');
+        return Inertia::render('admin/mailboxes/Create');
     }
 
     public function store(Request $request, MailboxProvisioningService $provisioner): RedirectResponse
@@ -42,7 +54,6 @@ class MailboxController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:12', 'confirmed'],
-            'mailbox_password' => ['required', 'string', 'min:12', 'confirmed', 'different:password'],
         ]);
 
         $mailbox = User::create([
@@ -53,11 +64,11 @@ class MailboxController extends Controller
         ]);
 
         try {
-            $provisioner->create($mailbox, $validated['email'], $validated['mailbox_password']);
+            $provisioner->create($mailbox, $validated['email']);
         } catch (MailboxProvisioningException $exception) {
             $mailbox->delete();
 
-            return back()->withInput($request->except(['password', 'password_confirmation', 'mailbox_password', 'mailbox_password_confirmation']))
+            return back()->withInput($request->except(['password', 'password_confirmation']))
                 ->withErrors(['email' => $exception->getMessage()]);
         }
 
@@ -68,11 +79,18 @@ class MailboxController extends Controller
         return redirect()->route('admin.mailboxes.index')->with('status', $status);
     }
 
-    public function edit(User $mailbox): View
+    public function edit(User $mailbox): InertiaResponse
     {
         abort_unless($mailbox->role === 'mailbox', 404);
 
-        return view('admin.mailboxes.edit', compact('mailbox'));
+        return Inertia::render('admin/mailboxes/Edit', [
+            'mailbox' => [
+                'id' => $mailbox->id,
+                'name' => $mailbox->name,
+                'email' => $mailbox->email,
+                'is_live' => $mailbox->provisioning_status === 'active',
+            ],
+        ]);
     }
 
     public function update(Request $request, User $mailbox, MailboxProvisioningService $provisioner): RedirectResponse
@@ -89,17 +107,7 @@ class MailboxController extends Controller
                 Rule::when($mailbox->provisioning_status === 'active', [Rule::in([$mailbox->email])]),
             ],
             'password' => ['nullable', 'string', 'min:12', 'confirmed'],
-            'mailbox_password' => ['nullable', 'string', 'min:12', 'confirmed', 'different:password'],
         ]);
-
-        if ($validated['mailbox_password'] ?? false) {
-            try {
-                $provisioner->changePassword($mailbox, $validated['mailbox_password']);
-            } catch (MailboxProvisioningException $exception) {
-                return back()->withInput($request->except(['password', 'password_confirmation', 'mailbox_password', 'mailbox_password_confirmation']))
-                    ->withErrors(['mailbox_password' => $exception->getMessage()]);
-            }
-        }
 
         $mailbox->name = $validated['name'];
         $mailbox->email = $validated['email'];
@@ -128,8 +136,6 @@ class MailboxController extends Controller
         return redirect()->route('admin.mailboxes.index')->with('status', 'Mailbox berhasil dihapus.');
     }
 
-
-
     public function syncCpanel(MailboxProvisioningService $provisioner): RedirectResponse
     {
         try {
@@ -147,12 +153,6 @@ class MailboxController extends Controller
     {
         abort_unless($mailbox->role === 'mailbox', 404);
 
-        if (blank($mailbox->mailbox_password)) {
-            return back()->withErrors([
-                'email' => "Password mailbox untuk {$mailbox->email} belum diisi. Klik Edit lalu isi Mailbox Password terlebih dahulu.",
-            ]);
-        }
-
         try {
             $count = $imapSync->syncForUser($mailbox);
         } catch (\Throwable $exception) {
@@ -165,5 +165,4 @@ class MailboxController extends Controller
             ->route('admin.mailboxes.index')
             ->with('status', "Sync inbox {$mailbox->email} selesai: {$count} pesan baru ditemukan.");
     }
-
 }

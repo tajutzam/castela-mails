@@ -1,0 +1,69 @@
+@extends('layouts.app', ['title' => 'Dashboard'])
+
+@section('content')
+<div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <div>
+        <div class="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-indigo-600"><span class="size-2 rounded-full bg-indigo-500"></span>Dashboard</div>
+        <h1 class="font-display text-3xl font-extrabold tracking-tight text-slate-900">Halo, {{ auth()->user()->name }}<span class="text-indigo-600">.</span></h1>
+        <p class="mt-2 text-sm text-slate-500">Ringkasan aktivitas email di akun kamu.</p>
+    </div>
+</div>
+
+@if(!empty($syncError))
+    <div class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+        {{ $syncError }}
+    </div>
+@endif
+
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <a href="{{ route('inbox.index') }}" class="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-200">
+        <span class="text-sm font-medium text-slate-500">Inbox</span>
+        <p class="mt-3 font-display text-2xl font-extrabold text-slate-900">{{ $inboxTotal }}</p>
+    </a>
+    <a href="{{ route('inbox.index') }}" class="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-5 transition hover:border-indigo-200">
+        <span class="text-sm font-medium text-indigo-800">Belum dibaca</span>
+        <p class="mt-3 font-display text-2xl font-extrabold text-indigo-900">{{ $unreadCount }}</p>
+    </a>
+    <a href="{{ route('inbox.spam') }}" class="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-200">
+        <span class="text-sm font-medium text-slate-500">Spam</span>
+        <p class="mt-3 font-display text-2xl font-extrabold text-slate-900">{{ $spamCount }}</p>
+    </a>
+    <div class="rounded-2xl border border-slate-200 bg-white p-5">
+        <span class="text-sm font-medium text-slate-500">Alamat email</span>
+        <p class="mt-3 truncate text-sm font-bold text-slate-800">{{ auth()->user()->email }}</p>
+    </div>
+</div>
+
+@if($latestOtp)
+    <div class="mb-6 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 to-indigo-50 p-5">
+        <p class="text-xs font-bold uppercase tracking-[.16em] text-violet-700">Kode OTP terbaru</p>
+        <p class="mt-2 font-display text-3xl font-extrabold tracking-[.2em] text-slate-900">{{ $latestOtp['code'] }}</p>
+        <p class="mt-1 text-xs text-slate-500">Dari {{ $latestOtp['message']->from_email }} · {{ $latestOtp['message']->received_at->diffForHumans() }}</p>
+    </div>
+@endif
+
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+        <div>
+            <h2 class="text-sm font-bold text-slate-800">Email terbaru</h2>
+            <p class="text-xs text-slate-400">5 email terakhir di inbox</p>
+        </div>
+        <a href="{{ route('inbox.index') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">Lihat semua</a>
+    </div>
+    @if($recentMessages->isEmpty())
+        <div class="px-6 py-12 text-center text-sm text-slate-500">Belum ada email. Email baru akan muncul di sini.</div>
+    @else
+        <div class="divide-y divide-slate-100">
+            @foreach($recentMessages as $message)
+                <a href="{{ route('inbox.show', $message) }}" class="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-indigo-50/40 sm:px-6">
+                    <div class="min-w-0">
+                        <p class="truncate text-sm {{ $message->read_at ? 'font-medium text-slate-700' : 'font-bold text-slate-900' }}">{{ $message->subject }}</p>
+                        <p class="truncate text-xs text-slate-500">{{ $message->from_name }} · {{ $message->preview }}</p>
+                    </div>
+                    <span class="shrink-0 text-xs text-slate-400">{{ $message->received_at->diffForHumans() }}</span>
+                </a>
+            @endforeach
+        </div>
+    @endif
+</div>
+@endsection

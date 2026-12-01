@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'from_name', 'from_email', 'subject', 'preview', 'body', 'received_at', 'read_at'])]
+#[Fillable(['user_id', 'from_name', 'from_email', 'from_avatar_path', 'subject', 'preview', 'body', 'body_html', 'received_at', 'read_at', 'is_spam'])]
 class InboxMessage extends Model
 {
     use HasFactory;
@@ -17,6 +17,7 @@ class InboxMessage extends Model
         return [
             'received_at' => 'datetime',
             'read_at' => 'datetime',
+            'is_spam' => 'boolean',
         ];
     }
 

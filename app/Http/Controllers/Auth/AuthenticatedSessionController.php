@@ -7,17 +7,18 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class AuthenticatedSessionController extends Controller
 {
-    public function create(): View|RedirectResponse
+    public function create(): InertiaResponse|RedirectResponse
     {
         if (Auth::check()) {
             return redirect()->route(Auth::user()->isAdmin() ? 'admin.mailboxes.index' : 'inbox.index');
         }
 
-        return view('auth.login');
+        return Inertia::render('auth/Login');
     }
 
     public function store(Request $request): RedirectResponse

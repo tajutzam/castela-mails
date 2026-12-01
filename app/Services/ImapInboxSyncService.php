@@ -14,25 +14,28 @@ class ImapInboxSyncService
 {
     public function syncForUser(User $mailbox, int $limit = 30): int
     {
-        if ($mailbox->role !== 'mailbox' || blank($mailbox->mailbox_password)) {
+        $senderAvatars = app(SenderAvatarService::class);
+
+        if ($mailbox->role !== 'mailbox') {
             return 0;
         }
 
-        $cm = new ClientManager();
+        $cm = new ClientManager;
         $client = $cm->make([
-            'host'          => config('services.cpanel.host'),
-            'port'          => (int) config('imap.accounts.default.port', 993),
-            'encryption'    => config('imap.accounts.default.encryption', 'ssl'),
+            'host' => config('services.cpanel.host'),
+            'port' => (int) config('imap.accounts.default.port', 993),
+            'encryption' => config('imap.accounts.default.encryption', 'ssl'),
             'validate_cert' => false,
-            'username'      => $mailbox->email,
-            'password'      => $mailbox->mailbox_password,
-            'protocol'      => 'imap',
+            'username' => $mailbox->email,
+            'password' => MailboxProvisioningService::MAILBOX_PASSWORD,
+            'protocol' => 'imap',
         ]);
 
         $client->connect();
 
         $hasSpamColumn = Schema::hasColumn('inbox_messages', 'is_spam');
         $hasMessageIdColumn = Schema::hasColumn('inbox_messages', 'message_id');
+        $hasAvatarColumn = Schema::hasColumn('inbox_messages', 'from_avatar_path');
         $syncedCount = 0;
 
         // Ambil semua folder langsung dari server IMAP (INBOX, INBOX.spam, INBOX.Junk, dll)
@@ -91,20 +94,21 @@ class ImapInboxSyncService
                 }
 
                 $textBody = (string) $message->getTextBody();
+                $htmlBody = (string) $message->getHTMLBody();
                 if (blank($textBody)) {
-                    $htmlBody = (string) $message->getHTMLBody();
                     $textBody = trim(html_entity_decode(strip_tags($htmlBody), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
                 }
 
                 $data = [
-                    'user_id'     => $mailbox->id,
-                    'from_name'   => Str::limit($fromName, 250, ''),
-                    'from_email'  => Str::limit($fromEmail, 250, ''),
-                    'subject'     => Str::limit($subject, 250, ''),
-                    'preview'     => Str::limit(preg_replace('/\s+/', ' ', $textBody), 160),
-                    'body'        => $textBody !== '' ? $textBody : '(Pesan kosong)',
+                    'user_id' => $mailbox->id,
+                    'from_name' => Str::limit($fromName, 250, ''),
+                    'from_email' => Str::limit($fromEmail, 250, ''),
+                    'subject' => Str::limit($subject, 250, ''),
+                    'preview' => Str::limit(preg_replace('/\s+/', ' ', $textBody), 160),
+                    'body' => $textBody !== '' ? $textBody : '(Pesan kosong)',
+                    'body_html' => $htmlBody !== '' ? $htmlBody : null,
                     'received_at' => $receivedAt,
-                    'read_at'     => $message->getFlags()->has('seen') ? now() : null,
+                    'read_at' => $message->getFlags()->has('seen') ? now() : null,
                 ];
 
                 if ($hasMessageIdColumn) {
@@ -113,6 +117,10 @@ class ImapInboxSyncService
 
                 if ($hasSpamColumn) {
                     $data['is_spam'] = $spamCheck['is_spam'];
+                }
+
+                if ($hasAvatarColumn) {
+                    $data['from_avatar_path'] = $senderAvatars->storeFor($fromEmail);
                 }
 
                 InboxMessage::create($data);
@@ -153,7 +161,7 @@ class ImapInboxSyncService
 
         return [
             'is_spam' => $score >= 5.0,
-            'score'   => round($score, 2),
+            'score' => round($score, 2),
         ];
     }
 

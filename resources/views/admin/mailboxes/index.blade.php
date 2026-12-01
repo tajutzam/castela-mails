@@ -83,9 +83,6 @@
                                 <span>
                                     <span class="block text-sm font-bold text-slate-800">{{ $mailbox->name }}</span>
                                     <span class="mt-0.5 block text-xs text-slate-500">{{ $mailbox->email }}</span>
-                                    @if($mailbox->provisioning_status === 'active' && blank($mailbox->mailbox_password))
-                                        <span class="mt-1 inline-block text-[11px] font-medium text-amber-600">Password IMAP belum diset (klik Edit)</span>
-                                    @endif
                                 </span>
                             </div>
                         </td>

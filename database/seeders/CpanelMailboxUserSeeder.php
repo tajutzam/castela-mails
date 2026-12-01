@@ -36,7 +36,6 @@ class CpanelMailboxUserSeeder extends Seeder
                     'password' => Hash::make($defaultWebPassword),
                     'provisioning_status' => 'active',
                     'provisioning_error' => null,
-                    'mailbox_password' => null,
                 ]
             );
         }
