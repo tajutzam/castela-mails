@@ -1,0 +1,42 @@
+<?php
+
+use App\Http\Controllers\Admin\MagicLoginLinkController;
+use App\Http\Controllers\Admin\MailboxController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\MagicLoginController;
+use App\Http\Controllers\InboxController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return redirect()->route(auth()->check()
+        ? (auth()->user()->isAdmin() ? 'admin.mailboxes.index' : 'inbox.index')
+        : 'login');
+})->name('home');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:login');
+});
+
+Route::get('/magic-login/{token}', [MagicLoginController::class, 'confirm'])
+    ->middleware(['signed', 'throttle:10,1'])
+    ->name('magic-login.confirm');
+Route::post('/magic-login/{token}', [MagicLoginController::class, 'authenticate'])
+    ->middleware(['signed', 'throttle:10,1'])
+    ->name('magic-login.authenticate');
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::post('/mailboxes/{mailbox}/magic-link', [MagicLoginLinkController::class, 'store'])
+            ->name('mailboxes.magic-link.store');
+        Route::delete('/mailboxes/{mailbox}/magic-link', [MagicLoginLinkController::class, 'revoke'])
+            ->name('mailboxes.magic-link.revoke');
+        Route::resource('mailboxes', MailboxController::class)->except('show');
+    });
+
+    Route::get('/inbox', [InboxController::class, 'index'])->name('inbox.index');
+    Route::get('/inbox/{message}', [InboxController::class, 'show'])->name('inbox.show');
+    Route::patch('/inbox/{message}/unread', [InboxController::class, 'markUnread'])->name('inbox.unread');
+});
