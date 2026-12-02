@@ -258,7 +258,7 @@ export default function AppLayout({ title, children }) {
                     </div>
                 </main>
 
-                {syncOnLogin && <SyncProgressModal />}
+                {syncOnLogin && <SyncProgressModal provider={auth.user.mailboxProvider} />}
             </div>
         </>
     );

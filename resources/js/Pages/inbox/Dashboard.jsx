@@ -12,6 +12,7 @@ export default function Dashboard({ inboxTotal, unreadCount, spamCount, archived
     }, [syncError, toast]);
 
     const { auth } = usePage().props;
+    const canSync = auth.user.isLiveMailbox || (auth.user.mailboxProvider === 'google' && auth.user.googleConnected);
 
     return (
         <AppLayout title="Dashboard">
@@ -27,6 +28,16 @@ export default function Dashboard({ inboxTotal, unreadCount, spamCount, archived
                     </h1>
                     <p className="mt-2 text-sm text-slate-500">Ringkasan aktivitas email di akun kamu.</p>
                 </div>
+                {auth.user.mailboxProvider === 'google' && !auth.user.googleConnected && (
+                    <a href="/google/connect" className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700">
+                        Hubungkan akun Google
+                    </a>
+                )}
+                {canSync && (
+                    <button type="button" onClick={() => router.post(auth.user.mailboxProvider === 'google' ? '/google/sync' : '/inbox/sync')} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
+                        <Icon name="refresh" /> Refresh inbox
+                    </button>
+                )}
             </div>
 
 

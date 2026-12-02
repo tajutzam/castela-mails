@@ -11,6 +11,7 @@ use App\Services\MailboxProvisioningService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -30,6 +31,8 @@ class MailboxController extends Controller
                 'name' => $mailbox->name,
                 'email' => $mailbox->email,
                 'is_live' => $mailbox->provisioning_status === 'active',
+                'provider' => $mailbox->mailbox_provider,
+                'google_connected' => $mailbox->google_connected_at !== null,
                 'message_count' => $mailbox->message_count,
                 'unread_count' => $mailbox->unread_count,
                 'has_magic_link' => $mailbox->magicLoginLinks->isNotEmpty(),
@@ -45,23 +48,33 @@ class MailboxController extends Controller
 
     public function create(): InertiaResponse
     {
-        return Inertia::render('admin/mailboxes/Create');
+        return Inertia::render('admin/mailboxes/Create', [
+            'cpanelEnabled' => (bool) config('services.cpanel.enabled'),
+            'emailDomain' => config('services.cpanel.email_domain') ?: 'your-domain.com',
+        ]);
     }
 
     public function store(Request $request, MailboxProvisioningService $provisioner): RedirectResponse
     {
         $validated = $request->validate([
+            'provider' => ['sometimes', 'required', Rule::in(['google', 'cpanel'])],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:12', 'confirmed'],
+            'password' => [Rule::requiredIf($request->input('provider', 'cpanel') === 'cpanel'), 'nullable', 'string', 'min:12', 'confirmed'],
         ]);
 
         $mailbox = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
+            'password' => Hash::make($validated['password'] ?? Str::random(48)),
             'role' => 'mailbox',
+            'mailbox_provider' => $validated['provider'] ?? 'cpanel',
         ]);
+
+        if (($validated['provider'] ?? 'cpanel') === 'google') {
+            return redirect()->route('admin.mailboxes.index')
+                ->with('status', 'Mailbox Google berhasil didaftarkan. Pengguna dapat menghubungkannya lewat tombol Google di halaman masuk.');
+        }
 
         try {
             $provisioner->create($mailbox, $validated['email']);
@@ -89,6 +102,8 @@ class MailboxController extends Controller
                 'name' => $mailbox->name,
                 'email' => $mailbox->email,
                 'is_live' => $mailbox->provisioning_status === 'active',
+                'provider' => $mailbox->mailbox_provider,
+                'google_connected' => $mailbox->google_connected_at !== null,
             ],
         ]);
     }
@@ -104,7 +119,7 @@ class MailboxController extends Controller
                 'email',
                 'max:255',
                 Rule::unique('users', 'email')->ignore($mailbox->id),
-                Rule::when($mailbox->provisioning_status === 'active', [Rule::in([$mailbox->email])]),
+                Rule::when($mailbox->provisioning_status === 'active' || $mailbox->google_connected_at !== null, [Rule::in([$mailbox->email])]),
             ],
             'password' => ['nullable', 'string', 'min:12', 'confirmed'],
         ]);
@@ -124,6 +139,15 @@ class MailboxController extends Controller
     public function destroy(User $mailbox, MailboxProvisioningService $provisioner): RedirectResponse
     {
         abort_unless($mailbox->role === 'mailbox', 404);
+
+        if ($mailbox->mailbox_provider === 'google') {
+            $mailbox->forceFill([
+                'google_access_token' => null,
+                'google_refresh_token' => null,
+                'google_token_expires_at' => null,
+                'google_connected_at' => null,
+            ])->save();
+        }
 
         try {
             $provisioner->delete($mailbox);
@@ -151,7 +175,7 @@ class MailboxController extends Controller
 
     public function syncInbox(User $mailbox, ImapInboxSyncService $imapSync): RedirectResponse
     {
-        abort_unless($mailbox->role === 'mailbox', 404);
+        abort_unless($mailbox->role === 'mailbox' && $mailbox->mailbox_provider === 'cpanel', 404);
 
         try {
             $count = $imapSync->syncForUser($mailbox);

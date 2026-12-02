@@ -2,6 +2,7 @@
 
 @section('content')
 @php
+    $isGoogleMailbox = auth()->user()->mailbox_provider === 'google';
     $isLiveMailbox = auth()->user()->provisioning_status === 'active';
     $isSpam = ($message->is_spam ?? false) || str_starts_with($message->subject, '[SPAM]');
     $emailDocument = '<base target="_blank"><style>html,body{margin:0;padding:0;background:#fff}body{padding:24px 28px;font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:1.7;color:#334155;word-break:break-word}img{max-width:100%;height:auto}</style>'.$message->body_html;
@@ -34,7 +35,7 @@
                     <div class="mb-3 flex flex-wrap items-center gap-2">
                         <span class="inline-flex items-center gap-2 rounded-full {{ $isLiveMailbox ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-indigo-700' }} px-3 py-1 text-xs font-bold">
                             <span class="size-1.5 rounded-full {{ $isLiveMailbox ? 'bg-emerald-500' : 'bg-indigo-500' }}"></span>
-                            {{ $isLiveMailbox ? 'Pesan masuk' : 'Email demo' }}
+                            {{ $isGoogleMailbox ? 'Pesan Gmail' : ($isLiveMailbox ? 'Pesan masuk' : 'Email demo') }}
                         </span>
                         @if($isSpam)
                             <span class="inline-flex items-center rounded-full bg-rose-100 px-3 py-1 text-xs font-bold text-rose-700">Terdeteksi spam</span>

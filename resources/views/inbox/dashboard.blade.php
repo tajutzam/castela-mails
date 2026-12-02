@@ -7,6 +7,11 @@
         <h1 class="font-display text-3xl font-extrabold tracking-tight text-slate-900">Halo, {{ auth()->user()->name }}<span class="text-indigo-600">.</span></h1>
         <p class="mt-2 text-sm text-slate-500">Ringkasan aktivitas email di akun kamu.</p>
     </div>
+    @if(auth()->user()->mailbox_provider === 'google' && auth()->user()->google_connected_at === null)
+        <a href="{{ route('google-mailbox.redirect') }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-700">Hubungkan akun Google</a>
+    @elseif(auth()->user()->mailbox_provider === 'google' || auth()->user()->provisioning_status === 'active')
+        <form method="POST" action="{{ auth()->user()->mailbox_provider === 'google' ? route('google-mailbox.sync') : route('inbox.sync') }}">@csrf<button class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Refresh inbox</button></form>
+    @endif
 </div>
 
 @if(!empty($syncError))

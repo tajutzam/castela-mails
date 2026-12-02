@@ -15,6 +15,9 @@ export default function Index({ messages, unreadCount, isSpam, isArchived, syncE
     }, [syncErrorMessage, toast]);
 
     const isLiveMailbox = auth.user.isLiveMailbox;
+    const isGoogleMailbox = auth.user.mailboxProvider === 'google';
+    const isGoogleConnected = auth.user.googleConnected;
+    const mailboxCanSync = (isLiveMailbox || isGoogleConnected) && !isArchived && !isSpam;
     const title = isArchived ? 'Arsip' : isSpam ? 'Spam' : 'Kotak masuk';
 
     return (
@@ -34,10 +37,15 @@ export default function Index({ messages, unreadCount, isSpam, isArchived, syncE
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                    {isLiveMailbox && (
+                    {isGoogleMailbox && !isGoogleConnected && !isArchived && !isSpam && (
+                        <a href="/google/connect" className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-indigo-700">
+                            Hubungkan akun Google
+                        </a>
+                    )}
+                    {mailboxCanSync && (
                         <button
                             type="button"
-                            onClick={() => router.post('/inbox/sync')}
+                            onClick={() => router.post(isGoogleMailbox ? '/google/sync' : '/inbox/sync')}
                             className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-200"
                         >
                             <Icon name="refresh" />
@@ -95,7 +103,7 @@ export default function Index({ messages, unreadCount, isSpam, isArchived, syncE
                         }`}
                     >
                         <span className={`size-1.5 rounded-full ${isLiveMailbox ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                        {isLiveMailbox ? 'IMAP cPanel aktif' : 'Pesan contoh'}
+                        {isGoogleMailbox ? (isGoogleConnected ? 'Gmail terhubung' : 'Google belum terhubung') : isLiveMailbox ? 'IMAP cPanel aktif' : 'Pesan contoh'}
                     </span>
                 </div>
 

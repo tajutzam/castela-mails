@@ -40,7 +40,9 @@ class AuthenticatedSessionController extends Controller
             return redirect()->route('admin.mailboxes.index');
         }
 
-        return redirect()->route('inbox.index')->with('syncOnLogin', Auth::user()->provisioning_status === 'active');
+        return redirect()->route('inbox.index')->with('syncOnLogin', Auth::user()->mailbox_provider === 'google'
+            ? Auth::user()->google_connected_at !== null
+            : Auth::user()->provisioning_status === 'active');
     }
 
     public function destroy(Request $request): RedirectResponse

@@ -91,15 +91,15 @@
                             <span class="ml-1.5 text-xs text-slate-400">({{ $mailbox->unread_count }} belum dibaca)</span>
                         </td>
                         <td class="px-6 py-4">
-                            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold {{ $mailbox->provisioning_status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800' }}">
-                                <span class="size-1.5 rounded-full {{ $mailbox->provisioning_status === 'active' ? 'bg-emerald-500' : 'bg-amber-500' }}"></span>
-                                {{ $mailbox->provisioning_status === 'active' ? 'Live cPanel' : 'Demo lokal' }}
+                            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold {{ $mailbox->mailbox_provider === 'google' ? ($mailbox->google_connected_at ? 'bg-emerald-50 text-emerald-700' : 'bg-sky-50 text-sky-700') : ($mailbox->provisioning_status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800') }}">
+                                <span class="size-1.5 rounded-full {{ $mailbox->mailbox_provider === 'google' ? ($mailbox->google_connected_at ? 'bg-emerald-500' : 'bg-sky-500') : ($mailbox->provisioning_status === 'active' ? 'bg-emerald-500' : 'bg-amber-500') }}"></span>
+                                {{ $mailbox->mailbox_provider === 'google' ? ($mailbox->google_connected_at ? 'Google terhubung' : 'Menunggu koneksi Google') : ($mailbox->provisioning_status === 'active' ? 'Live cPanel' : 'Demo lokal') }}
                             </span>
                         </td>
                         <td class="px-6 py-4 text-xs text-slate-500">{{ $mailbox->created_at->format('d M Y') }}</td>
                         <td class="px-6 py-4">
                             <div class="flex flex-wrap items-center justify-end gap-2">
-                                @if($mailbox->provisioning_status === 'active')
+                                @if($mailbox->provisioning_status === 'active' && $mailbox->mailbox_provider === 'cpanel')
                                     <form method="POST" action="{{ route('admin.mailboxes.sync-inbox', $mailbox) }}">
                                         @csrf
                                         <button type="submit" class="rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-200">Sync Inbox</button>

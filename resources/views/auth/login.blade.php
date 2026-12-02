@@ -21,7 +21,9 @@
             <label class="flex items-center gap-2 text-sm text-slate-500"><input name="remember" type="checkbox" value="1" class="size-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">Ingat saya</label>
             <button class="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-200 transition hover:bg-indigo-700">Masuk ke inbox <svg viewBox="0 0 24 24" fill="none" class="size-4"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </form>
-        <div class="mt-7 border-t border-slate-100 pt-5"><div class="flex items-start gap-2.5 rounded-xl bg-slate-50 p-3.5"><span class="mt-0.5 text-base">✨</span><p class="text-xs leading-5 text-slate-500"><strong class="font-bold text-slate-700">Demo account</strong><br>Admin: admin@castela.test · password<br>Inbox: hello@castela.test · password</p></div></div>
+        <div class="my-6 flex items-center gap-3 text-xs font-medium text-slate-400"><span class="h-px flex-1 bg-slate-200"></span>ATAU<span class="h-px flex-1 bg-slate-200"></span></div>
+        <a href="{{ route('google-mailbox.login', ['email' => old('email')]) }}" class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50">Masuk dengan Google</a>
+        <p class="mt-3 text-center text-xs leading-5 text-slate-400">Masukkan email yang didaftarkan admin terlebih dahulu untuk masuk dengan Google.</p>
     </section>
 </div>
 @endsection

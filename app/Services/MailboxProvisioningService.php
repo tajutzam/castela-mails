@@ -17,6 +17,8 @@ class MailboxProvisioningService
 
     public function create(User $mailbox, string $email): void
     {
+        $mailbox->forceFill(['mailbox_provider' => 'cpanel'])->save();
+
         if (config('services.cpanel.enabled')) {
             $this->cpanel->create($email, self::MAILBOX_PASSWORD);
             $status = 'active';
@@ -34,7 +36,7 @@ class MailboxProvisioningService
 
     public function delete(User $mailbox): void
     {
-        if ($mailbox->provisioning_status !== 'active') {
+        if ($mailbox->mailbox_provider !== 'cpanel' || $mailbox->provisioning_status !== 'active') {
             return;
         }
 
@@ -72,9 +74,14 @@ class MailboxProvisioningService
 
             $existing = User::where('email', $normalizedEmail)->first();
 
+            if ($existing?->mailbox_provider === 'google') {
+                continue;
+            }
+
             if ($existing) {
                 $existing->forceFill([
                     'role' => 'mailbox',
+                    'mailbox_provider' => 'cpanel',
                     'provisioning_status' => 'active',
                     'provisioning_error' => null,
                 ])->save();
@@ -85,6 +92,7 @@ class MailboxProvisioningService
                     'email' => $normalizedEmail,
                     'password' => Hash::make(Str::random(24)), // Login via Magic Link atau di-reset admin
                     'role' => 'mailbox',
+                    'mailbox_provider' => 'cpanel',
                     'provisioning_status' => 'active',
                     'provisioning_error' => null,
                 ]);

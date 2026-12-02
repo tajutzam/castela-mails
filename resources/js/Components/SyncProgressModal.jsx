@@ -7,7 +7,7 @@ const TRICKLE_CEILING = 90;
 const TRICKLE_INTERVAL_MS = 300;
 const CLOSE_DELAY_MS = 400;
 
-export default function SyncProgressModal() {
+export default function SyncProgressModal({ provider }) {
     const [progress, setProgress] = useState(INITIAL_PROGRESS);
     const [isOpen, setIsOpen] = useState(true);
 
@@ -16,7 +16,9 @@ export default function SyncProgressModal() {
             setProgress((current) => (current < TRICKLE_CEILING ? current + (TRICKLE_CEILING - current) / 12 : current));
         }, TRICKLE_INTERVAL_MS);
 
-        router.post('/inbox/sync', {}, {
+        const syncUrl = provider === 'google' ? '/google/sync' : '/inbox/sync';
+
+        router.post(syncUrl, {}, {
             onFinish: () => {
                 window.clearInterval(timer);
                 setProgress(100);
@@ -49,7 +51,7 @@ export default function SyncProgressModal() {
                             Menarik email terbaru
                         </h2>
                         <p id="sync-progress-description" className="mt-1 text-xs leading-relaxed text-slate-500">
-                            Mohon tunggu, kami sedang mengambil pesan dari server.
+                            Mohon tunggu, kami sedang mengambil pesan dari server email.
                         </p>
                     </div>
                 </div>

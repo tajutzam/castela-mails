@@ -203,17 +203,25 @@ export default function Index({ mailboxes, totalMessages, cpanelEnabled, emailDo
                                             <td className="px-6 py-4">
                                                 <span
                                                     className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                                                        mailbox.is_live ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'
+                                                        mailbox.provider === 'google'
+                                                        ? mailbox.google_connected
+                                                            ? 'bg-emerald-50 text-emerald-700'
+                                                            : 'bg-sky-50 text-sky-700'
+                                                        : mailbox.is_live
+                                                          ? 'bg-emerald-50 text-emerald-700'
+                                                          : 'bg-amber-50 text-amber-800'
                                                     }`}
                                                 >
-                                                    <span className={`size-1.5 rounded-full ${mailbox.is_live ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                                                    {mailbox.is_live ? 'Live cPanel' : 'Demo lokal'}
+                                                    <span className={`size-1.5 rounded-full ${mailbox.provider === 'google' ? (mailbox.google_connected ? 'bg-emerald-500' : 'bg-sky-500') : mailbox.is_live ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                                                    {mailbox.provider === 'google'
+                                                        ? mailbox.google_connected ? 'Google terhubung' : 'Menunggu koneksi Google'
+                                                        : mailbox.is_live ? 'Live cPanel' : 'Demo lokal'}
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 text-xs text-slate-500">{mailbox.created_at}</td>
                                             <td className="px-6 py-4">
                                                 <div className="flex flex-wrap items-center justify-end gap-2">
-                                                    {mailbox.is_live && (
+                                                    {mailbox.is_live && mailbox.provider === 'cpanel' && (
                                                         <button
                                                             type="button"
                                                             onClick={() => router.post(`/admin/mailboxes/${mailbox.id}/sync-inbox`)}

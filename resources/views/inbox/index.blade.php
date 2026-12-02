@@ -8,8 +8,11 @@
         <p class="mt-2 text-sm text-slate-500">Halo, {{ auth()->user()->name }}. {{ $isArchived ? 'Email yang kamu arsipkan.' : ($isSpam ? 'Pesan yang terdeteksi sebagai spam ada di sini.' : 'Ini pesan yang masuk ke akun kamu.') }}</p>
     </div>
     <div class="flex flex-wrap items-center gap-2.5">
-        @if($isLiveMailbox)
-            <form method="POST" action="{{ route('inbox.sync') }}">
+        @if(!$isArchived && !$isSpam && auth()->user()->mailbox_provider === 'google' && auth()->user()->google_connected_at === null)
+            <a href="{{ route('google-mailbox.redirect') }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-700">Hubungkan akun Google</a>
+        @endif
+        @if(!$isArchived && !$isSpam && ($isLiveMailbox || (auth()->user()->mailbox_provider === 'google' && auth()->user()->google_connected_at !== null)))
+            <form method="POST" action="{{ auth()->user()->mailbox_provider === 'google' ? route('google-mailbox.sync') : route('inbox.sync') }}">
                 @csrf
                 <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-200">
                     <svg viewBox="0 0 24 24" fill="none" class="size-[18px]"><path d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.66 5.66L4 15.5M4 20v-4.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>

@@ -3,7 +3,7 @@ import AppLayout from '../../../Components/AppLayout';
 import Icon from '../../../Components/Icon';
 import MailboxForm from '../../../Components/MailboxForm';
 
-export default function Create() {
+export default function Create({ cpanelEnabled, emailDomain }) {
     return (
         <AppLayout title="Tambah mailbox">
             <div className="mx-auto max-w-3xl">
@@ -23,12 +23,12 @@ export default function Create() {
                         </div>
                     </div>
                     <div className="p-6 sm:p-8">
-                        <MailboxForm action="/admin/mailboxes" method="post" submitLabel="Buat mailbox" />
+                        <MailboxForm action="/admin/mailboxes" method="post" submitLabel="Buat mailbox" cpanelEnabled={cpanelEnabled} emailDomain={emailDomain} />
                     </div>
                 </div>
 
                 <div className="mt-5 rounded-xl border border-indigo-100 bg-indigo-50/70 p-4 text-xs leading-5 text-indigo-900/80">
-                    <strong className="font-bold">Password login aplikasi:</strong> digunakan hanya untuk masuk ke Castela. Akses IMAP mailbox memakai konfigurasi server, dan password utama cPanel tidak pernah diminta.
+                    <strong className="font-bold">Akses akun:</strong> mailbox Google dihubungkan pemiliknya melalui OAuth resmi Google; password utama atau kode verifikasi Google tidak diminta. Mailbox cPanel tetap memakai konfigurasi server.
                 </div>
             </div>
         </AppLayout>

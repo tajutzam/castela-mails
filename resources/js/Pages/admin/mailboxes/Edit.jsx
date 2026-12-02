@@ -28,7 +28,7 @@ export default function Edit({ mailbox }) {
                 </div>
 
                 <div className="mt-5 rounded-xl border border-indigo-100 bg-indigo-50/70 p-4 text-xs leading-5 text-indigo-900/80">
-                    <strong className="font-bold">Password login aplikasi:</strong> kosongkan jika tidak ingin mengubahnya. Perubahan ini tidak memengaruhi akses IMAP mailbox.
+                    <strong className="font-bold">Akses akun:</strong> {mailbox.provider === 'google' ? 'Pemilik menghubungkan akun Google melalui OAuth resmi; password Google tidak pernah diminta.' : 'Kosongkan password aplikasi jika tidak ingin mengubahnya.'}
                 </div>
             </div>
         </AppLayout>

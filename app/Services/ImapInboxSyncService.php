@@ -16,7 +16,7 @@ class ImapInboxSyncService
     {
         $senderAvatars = app(SenderAvatarService::class);
 
-        if ($mailbox->role !== 'mailbox') {
+        if ($mailbox->role !== 'mailbox' || $mailbox->mailbox_provider !== 'cpanel') {
             return 0;
         }
 

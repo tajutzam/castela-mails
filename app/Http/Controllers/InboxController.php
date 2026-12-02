@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\InboxMessageDetailResource;
 use App\Http\Resources\InboxMessageResource;
 use App\Models\InboxMessage;
+use App\Services\GoogleGmailSyncService;
 use App\Services\ImapInboxSyncService;
 use App\Services\SenderAvatarService;
 use Illuminate\Http\RedirectResponse;
@@ -17,25 +18,25 @@ use Symfony\Component\HttpFoundation\Response;
 
 class InboxController extends Controller
 {
-    public function index(Request $request, ImapInboxSyncService $imapSync): InertiaResponse
+    public function index(Request $request, ImapInboxSyncService $imapSync, GoogleGmailSyncService $gmailSync): InertiaResponse
     {
-        return $this->listMessages($request, $imapSync);
+        return $this->listMessages($request, $imapSync, $gmailSync);
     }
 
-    public function spam(Request $request, ImapInboxSyncService $imapSync): InertiaResponse
+    public function spam(Request $request, ImapInboxSyncService $imapSync, GoogleGmailSyncService $gmailSync): InertiaResponse
     {
-        return $this->listMessages($request, $imapSync, isSpam: true);
+        return $this->listMessages($request, $imapSync, $gmailSync, isSpam: true);
     }
 
-    public function archive(Request $request, ImapInboxSyncService $imapSync): InertiaResponse
+    public function archive(Request $request, ImapInboxSyncService $imapSync, GoogleGmailSyncService $gmailSync): InertiaResponse
     {
-        return $this->listMessages($request, $imapSync, isArchived: true);
+        return $this->listMessages($request, $imapSync, $gmailSync, isArchived: true);
     }
 
-    public function dashboard(Request $request, ImapInboxSyncService $imapSync): InertiaResponse
+    public function dashboard(Request $request, ImapInboxSyncService $imapSync, GoogleGmailSyncService $gmailSync): InertiaResponse
     {
         $mailbox = $request->user();
-        $syncError = $this->syncMailbox($request, $imapSync);
+        $syncError = $this->syncMailbox($request, $imapSync, $gmailSync);
 
         $inboxTotal = $mailbox->inboxMessages()->where('is_spam', false)->whereNull('archived_at')->count();
         $unreadCount = $mailbox->inboxMessages()->where('is_spam', false)->whereNull('archived_at')->whereNull('read_at')->count();
@@ -48,9 +49,21 @@ class InboxController extends Controller
         return Inertia::render('inbox/Dashboard', compact('inboxTotal', 'unreadCount', 'spamCount', 'archivedCount', 'recentMessages', 'syncError'));
     }
 
-    public function sync(Request $request, ImapInboxSyncService $imapSync): RedirectResponse
+    public function sync(Request $request, ImapInboxSyncService $imapSync, GoogleGmailSyncService $gmailSync): RedirectResponse
     {
         $mailbox = $request->user();
+        abort_unless($mailbox->role === 'mailbox', 404);
+
+        if ($mailbox->mailbox_provider === 'google') {
+            try {
+                $count = $gmailSync->syncForUser($mailbox);
+                Cache::put("inbox_google_sync_user_{$mailbox->id}", true, now()->addSeconds(30));
+
+                return redirect()->route('inbox.index')->with('status', "Sinkronisasi Gmail selesai: {$count} email baru ditemukan.");
+            } catch (\RuntimeException $exception) {
+                return redirect()->route('inbox.index')->withErrors(['sync' => $exception->getMessage()]);
+            }
+        }
 
         if ($mailbox->provisioning_status !== 'active') {
             return redirect()->route('inbox.index')
@@ -69,10 +82,10 @@ class InboxController extends Controller
         }
     }
 
-    private function listMessages(Request $request, ImapInboxSyncService $imapSync, bool $isSpam = false, bool $isArchived = false): InertiaResponse
+    private function listMessages(Request $request, ImapInboxSyncService $imapSync, GoogleGmailSyncService $gmailSync, bool $isSpam = false, bool $isArchived = false): InertiaResponse
     {
         $mailbox = $request->user();
-        $syncError = $this->syncMailbox($request, $imapSync);
+        $syncError = $this->syncMailbox($request, $imapSync, $gmailSync);
         $messagesQuery = $mailbox->inboxMessages();
 
         if ($isArchived) {
@@ -88,9 +101,28 @@ class InboxController extends Controller
         return Inertia::render('inbox/Index', compact('messages', 'unreadCount', 'isSpam', 'isArchived', 'syncError'));
     }
 
-    private function syncMailbox(Request $request, ImapInboxSyncService $imapSync): ?string
+    private function syncMailbox(Request $request, ImapInboxSyncService $imapSync, GoogleGmailSyncService $gmailSync): ?string
     {
         $mailbox = $request->user();
+
+        if ($mailbox->mailbox_provider === 'google') {
+            if ($mailbox->google_connected_at === null || $request->session()->get('syncOnLogin')) {
+                return null;
+            }
+
+            if (! $request->boolean('refresh') && Cache::has("inbox_google_sync_user_{$mailbox->id}")) {
+                return null;
+            }
+
+            try {
+                $gmailSync->syncForUser($mailbox);
+                Cache::put("inbox_google_sync_user_{$mailbox->id}", true, now()->addSeconds(30));
+
+                return null;
+            } catch (\Throwable $e) {
+                return 'Gagal menyinkronkan email dari Gmail: '.$e->getMessage();
+            }
+        }
 
         if ($mailbox->provisioning_status !== 'active') {
             return null;

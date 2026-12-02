@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\MagicLoginLinkController;
 use App\Http\Controllers\Admin\MailboxController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\MagicLoginController;
+use App\Http\Controllers\Auth\GoogleMailboxConnectionController;
 use App\Http\Controllers\InboxController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,7 +17,14 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:login');
+    Route::get('/google/login', [GoogleMailboxConnectionController::class, 'redirect'])
+        ->name('google-mailbox.login')
+        ->middleware('throttle:10,1');
 });
+
+Route::get('/google/callback', [GoogleMailboxConnectionController::class, 'callback'])
+    ->name('google-mailbox.callback')
+    ->middleware('throttle:10,1');
 
 Route::get('/magic-login/{token}', [MagicLoginController::class, 'confirm'])
     ->middleware(['signed', 'throttle:10,1'])
@@ -27,6 +35,12 @@ Route::post('/magic-login/{token}', [MagicLoginController::class, 'authenticate'
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::get('/google/connect', [GoogleMailboxConnectionController::class, 'redirect'])
+        ->name('google-mailbox.redirect')
+        ->middleware('throttle:10,1');
+    Route::post('/google/sync', [InboxController::class, 'sync'])
+        ->name('google-mailbox.sync')
+        ->middleware('throttle:10,1');
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
         Route::post('/mailboxes/sync-cpanel', [MailboxController::class, 'syncCpanel'])
