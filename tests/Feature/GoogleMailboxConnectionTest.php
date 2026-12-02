@@ -161,12 +161,13 @@ class GoogleMailboxConnectionTest extends TestCase
     {
         Http::preventStrayRequests();
         Http::fake([
-            'https://gmail.googleapis.com/gmail/v1/users/me/messages?*' => Http::sequence()
-                ->push(['messages' => [['id' => 'gmail-message-1']]])
-                ->push(['messages' => [['id' => 'gmail-message-1']]]),
-            'https://gmail.googleapis.com/gmail/v1/users/me/messages/gmail-message-1?*' => Http::response([
+            'https://gmail.googleapis.com/gmail/v1/users/me/messages/gmail-message-1*' => Http::response([
                 'raw' => base64_encode("From: Sender <sender@example.com>\r\nSubject: Hello from Gmail\r\nDate: Mon, 1 Dec 2025 10:00:00 +0000\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nGmail message body"),
             ]),
+            'https://gmail.googleapis.com/gmail/v1/users/me/messages*' => Http::sequence()
+                ->push(['messages' => [['id' => 'gmail-message-1']]])
+                ->push(['messages' => [['id' => 'gmail-message-1']]])
+                ->push(['messages' => []]),
             'https://gravatar.com/avatar/*' => Http::response('', 404, ['Content-Type' => 'text/plain']),
         ]);
         $mailbox = User::factory()->create([
@@ -218,7 +219,7 @@ class GoogleMailboxConnectionTest extends TestCase
             ->assertSessionHas('status', 'Sinkronisasi Gmail selesai: 0 email baru ditemukan.');
 
         $this->assertSame('refreshed-access-token', $mailbox->fresh()->google_access_token);
-        Http::assertSent(fn ($request): bool => $request->url() === 'https://gmail.googleapis.com/gmail/v1/users/me/messages'
+        Http::assertSent(fn ($request): bool => parse_url($request->url(), PHP_URL_PATH) === '/gmail/v1/users/me/messages'
             && $request->hasHeader('Authorization', 'Bearer refreshed-access-token'));
     }
 
