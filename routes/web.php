@@ -3,8 +3,8 @@
 use App\Http\Controllers\Admin\MagicLoginLinkController;
 use App\Http\Controllers\Admin\MailboxController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
-use App\Http\Controllers\Auth\MagicLoginController;
 use App\Http\Controllers\Auth\GoogleMailboxConnectionController;
+use App\Http\Controllers\Auth\MagicLoginController;
 use App\Http\Controllers\InboxController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +43,9 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:10,1');
 
     Route::middleware('admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/mailboxes/{mailbox}/google-login', [GoogleMailboxConnectionController::class, 'redirectForAdmin'])
+            ->name('mailboxes.google-login')
+            ->middleware('throttle:10,1');
         Route::post('/mailboxes/sync-cpanel', [MailboxController::class, 'syncCpanel'])
             ->name('mailboxes.sync-cpanel');
         Route::post('/mailboxes/{mailbox}/sync-inbox', [MailboxController::class, 'syncInbox'])

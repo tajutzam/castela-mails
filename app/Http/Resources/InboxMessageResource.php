@@ -26,7 +26,7 @@ class InboxMessageResource extends JsonResource
             'is_read' => $this->read_at !== null,
             'is_spam' => (bool) $this->is_spam || str_starts_with($this->subject, '[SPAM]'),
             'is_archived' => $this->archived_at !== null,
-            'received_human' => $this->received_at->diffForHumans(),
+            'received_human' => $this->received_at,
             'url' => route('inbox.show', $this->resource),
         ];
     }

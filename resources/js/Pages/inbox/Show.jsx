@@ -4,6 +4,7 @@ import AppLayout from '../../Components/AppLayout';
 import Avatar from '../../Components/Avatar';
 import Icon from '../../Components/Icon';
 import { useToast } from '../../Components/Toast';
+import { decodeMimeHeader } from '../../Components/MessageRow';
 
 export default function Show({ message }) {
     const { auth, errors } = usePage().props;
@@ -18,19 +19,14 @@ export default function Show({ message }) {
     const isSpam = message.is_spam;
 
     return (
-        <AppLayout title={message.subject}>
+        <AppLayout title={decodeMimeHeader(message.subject)}>
             <div className="mx-auto max-w-4xl">
                 <Link href="/inbox" className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-indigo-700">
                     <Icon name="chevronLeft" />
                     Kembali ke inbox
                 </Link>
 
-                {!isLiveMailbox && (
-                    <div className="mb-5 flex items-start gap-3 rounded-xl border border-amber-100 bg-amber-50/70 px-4 py-3">
-                        <Icon name="info" className="mt-0.5 size-4 shrink-0 text-amber-600" />
-                        <p className="text-xs leading-5 text-amber-900/80">Tampilan ini berisi data demo lokal. Email asli dari hosting belum diambil.</p>
-                    </div>
-                )}
+
 
                 <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                     <header className="border-b border-slate-100 px-5 py-6 sm:px-7">

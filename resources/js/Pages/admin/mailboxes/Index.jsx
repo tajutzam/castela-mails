@@ -221,6 +221,14 @@ export default function Index({ mailboxes, totalMessages, cpanelEnabled, emailDo
                                             <td className="px-6 py-4 text-xs text-slate-500">{mailbox.created_at}</td>
                                             <td className="px-6 py-4">
                                                 <div className="flex flex-wrap items-center justify-end gap-2">
+                                                    {mailbox.provider === 'google' && (
+                                                        <a
+                                                            href={`/admin/mailboxes/${mailbox.id}/google-login`}
+                                                            className={actionClass}
+                                                        >
+                                                            Login dengan Google
+                                                        </a>
+                                                    )}
                                                     {mailbox.is_live && mailbox.provider === 'cpanel' && (
                                                         <button
                                                             type="button"

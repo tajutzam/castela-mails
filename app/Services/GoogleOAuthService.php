@@ -118,8 +118,8 @@ class GoogleOAuthService
         try {
             $response = Http::asForm()
                 ->acceptJson()
-                ->connectTimeout(5)
-                ->timeout(15)
+                ->connectTimeout(2)
+                ->timeout(5)
                 ->post('https://oauth2.googleapis.com/token', [
                     'client_id' => config('services.google.client_id'),
                     'client_secret' => config('services.google.client_secret'),

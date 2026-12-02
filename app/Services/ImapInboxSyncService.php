@@ -7,21 +7,23 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Webklex\PHPIMAP\Client;
 use Webklex\PHPIMAP\ClientManager;
 use Webklex\PHPIMAP\Message;
 
 class ImapInboxSyncService
 {
-    public function syncForUser(User $mailbox, int $limit = 30): int
+    public function __construct(private ClientManager $clientManager) {}
+
+    public function syncForUser(User $mailbox, int $limit = 10): int
     {
-        $senderAvatars = app(SenderAvatarService::class);
+        $limit = min(max($limit, 1), 10);
 
         if ($mailbox->role !== 'mailbox' || $mailbox->mailbox_provider !== 'cpanel') {
             return 0;
         }
 
-        $cm = new ClientManager;
-        $client = $cm->make([
+        $client = $this->clientManager->make([
             'host' => config('services.cpanel.host'),
             'port' => (int) config('imap.accounts.default.port', 993),
             'encryption' => config('imap.accounts.default.encryption', 'ssl'),
@@ -29,19 +31,33 @@ class ImapInboxSyncService
             'username' => $mailbox->email,
             'password' => MailboxProvisioningService::MAILBOX_PASSWORD,
             'protocol' => 'imap',
+            'timeout' => 8,
         ]);
 
         $client->connect();
 
+        try {
+            return $this->syncMessages($client, $mailbox, $limit);
+        } finally {
+            $client->disconnect();
+        }
+    }
+
+    private function syncMessages(Client $client, User $mailbox, int $limit): int
+    {
         $hasSpamColumn = Schema::hasColumn('inbox_messages', 'is_spam');
         $hasMessageIdColumn = Schema::hasColumn('inbox_messages', 'message_id');
-        $hasAvatarColumn = Schema::hasColumn('inbox_messages', 'from_avatar_path');
         $syncedCount = 0;
+        $fetchedCount = 0;
 
         // Ambil semua folder langsung dari server IMAP (INBOX, INBOX.spam, INBOX.Junk, dll)
         $folders = $client->getFolders(false);
 
         foreach ($folders as $folder) {
+            if ($fetchedCount >= $limit) {
+                break;
+            }
+
             $folderPath = (string) $folder->path;
 
             // Lewati folder Sent, Drafts, Trash, Archive
@@ -50,10 +66,15 @@ class ImapInboxSyncService
             }
 
             $isSpamFolder = (bool) preg_match('/(spam|junk)/i', $folderPath);
-            $messages = $folder->messages()->all()->limit($limit)->setFetchOrder('desc')->get();
+            $messages = $folder->messages()->all()->limit($limit - $fetchedCount)->setFetchOrder('desc')->setExtensions(['INTERNALDATE'])->get();
 
             /** @var Message $message */
             foreach ($messages as $message) {
+                if ($fetchedCount >= $limit) {
+                    break 2;
+                }
+
+                $fetchedCount++;
                 $uid = (string) $message->getUid();
                 $rawMessageId = $this->attributeToString($message->getMessageId());
                 $messageId = $rawMessageId !== '' ? $rawMessageId : "{$folderPath}-{$uid}";
@@ -74,10 +95,11 @@ class ImapInboxSyncService
                     ? '[SPAM] '.$rawSubject
                     : $rawSubject;
 
+                $rawInternalDate = $this->attributeToString($message->getHeader()->get('INTERNALDATE'));
                 $rawDate = $this->attributeToString($message->getDate());
-                $receivedAt = $rawDate !== ''
-                    ? Carbon::parse($rawDate)
-                    : now();
+                $receivedAt = $rawInternalDate !== ''
+                    ? Carbon::parse($rawInternalDate)
+                    : ($rawDate !== '' ? Carbon::parse($rawDate) : now());
 
                 // Cek duplikasi email agar tidak double saat refresh berulang
                 $duplicateQuery = InboxMessage::where('user_id', $mailbox->id);
@@ -119,16 +141,10 @@ class ImapInboxSyncService
                     $data['is_spam'] = $spamCheck['is_spam'];
                 }
 
-                if ($hasAvatarColumn) {
-                    $data['from_avatar_path'] = $senderAvatars->storeFor($fromEmail);
-                }
-
                 InboxMessage::create($data);
                 $syncedCount++;
             }
         }
-
-        $client->disconnect();
 
         return $syncedCount;
     }

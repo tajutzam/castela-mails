@@ -47,6 +47,19 @@ class GoogleMailboxConnectionController extends Controller
             }
         }
 
+        return $this->startOAuth($request, $mailbox, $oauth);
+    }
+
+    public function redirectForAdmin(Request $request, User $mailbox, GoogleOAuthService $oauth): RedirectResponse
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        abort_unless($mailbox->role === 'mailbox' && $mailbox->mailbox_provider === 'google', 404);
+
+        return $this->startOAuth($request, $mailbox, $oauth);
+    }
+
+    private function startOAuth(Request $request, User $mailbox, GoogleOAuthService $oauth): RedirectResponse
+    {
         $state = Str::random(64);
         $request->session()->put('google_mailbox_oauth', [
             'state' => $state,

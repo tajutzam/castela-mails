@@ -2,6 +2,42 @@ import { Link, router } from '@inertiajs/react';
 import Icon from './Icon';
 import Avatar from './Avatar';
 
+
+export function decodeMimeHeader(str) {
+    if (!str) return '(No Subject)';
+
+    return str
+        .replace(/\?=\s+=\?/g, '?==?')
+        .replace(/=\?([^?]+)\?([QB])\?([^?]*)\?=/gi, (_, charset, encoding, text) => {
+            try {
+                const enc = encoding.toUpperCase();
+                let bytes;
+
+                if (enc === 'Q') {
+                    const normalized = text.replace(/_/g, ' ');
+                    const byteList = [];
+                    for (let i = 0; i < normalized.length; i++) {
+                        if (normalized[i] === '=' && /^[0-9A-Fa-f]{2}$/.test(normalized.slice(i + 1, i + 3))) {
+                            byteList.push(parseInt(normalized.slice(i + 1, i + 3), 16));
+                            i += 2;
+                        } else {
+                            byteList.push(normalized.charCodeAt(i));
+                        }
+                    }
+                    bytes = new Uint8Array(byteList);
+                } else {
+                    // Base64 ('B')
+                    const binary = atob(text);
+                    bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+                }
+
+                return new TextDecoder(charset).decode(bytes);
+            } catch {
+                return text;
+            }
+        });
+}
+
 export default function MessageRow({ message, isArchived = false }) {
     const isCurrentMessageArchived = message.is_archived || isArchived;
 
@@ -11,11 +47,14 @@ export default function MessageRow({ message, isArchived = false }) {
         router.patch(`/inbox/${message.id}/${isCurrentMessageArchived ? 'restore' : 'archive'}`);
     };
 
+
+
+
+
     return (
         <div
-            className={`group flex items-start gap-3 px-5 py-4 transition hover:bg-indigo-50/40 sm:items-center sm:gap-4 sm:px-6 ${
-                message.is_read ? '' : 'bg-indigo-50/25'
-            }`}
+            className={`group flex items-start gap-3 px-5 py-4 transition hover:bg-indigo-50/40 sm:items-center sm:gap-4 sm:px-6 ${message.is_read ? '' : 'bg-indigo-50/25'
+                }`}
         >
             <Link href={message.url} className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
                 <span className="relative mt-1 shrink-0 sm:mt-0">
@@ -36,13 +75,19 @@ export default function MessageRow({ message, isArchived = false }) {
                             )}
                         </span>
                         <span className={`shrink-0 text-[11px] ${message.is_read ? 'text-slate-400' : 'font-bold text-indigo-600'}`}>
-                            {message.received_human}
+                            {new Date(message.received_human).toLocaleString('id-ID', {
+                                timeZone: 'UTC',
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                            })}
                         </span>
                     </span>
                     <span className={`mt-1 block truncate text-sm ${message.is_read ? 'font-medium text-slate-600' : 'font-bold text-slate-800'}`}>
-                        {message.subject}
+                        {decodeMimeHeader(message.subject)}
                     </span>
-                    <span className="mt-1 block truncate text-xs text-slate-400">{message.preview}</span>
                 </span>
                 <Icon name="chevronRight" className="mt-3 size-4 shrink-0 text-slate-300 sm:mt-0" />
             </Link>

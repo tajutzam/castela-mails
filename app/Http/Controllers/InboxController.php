@@ -8,6 +8,7 @@ use App\Models\InboxMessage;
 use App\Services\GoogleGmailSyncService;
 use App\Services\ImapInboxSyncService;
 use App\Services\SenderAvatarService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -84,6 +85,10 @@ class InboxController extends Controller
 
     private function listMessages(Request $request, ImapInboxSyncService $imapSync, GoogleGmailSyncService $gmailSync, bool $isSpam = false, bool $isArchived = false): InertiaResponse
     {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+        $search = trim($validated['search'] ?? '');
         $mailbox = $request->user();
         $syncError = $this->syncMailbox($request, $imapSync, $gmailSync);
         $messagesQuery = $mailbox->inboxMessages();
@@ -94,11 +99,22 @@ class InboxController extends Controller
             $messagesQuery->where('is_spam', $isSpam)->whereNull('archived_at');
         }
 
+        if ($search !== '') {
+            $searchPattern = "%{$search}%";
+            $messagesQuery->where(function (Builder $query) use ($searchPattern): void {
+                $query->whereLike('from_name', $searchPattern)
+                    ->orWhereLike('from_email', $searchPattern)
+                    ->orWhereLike('subject', $searchPattern)
+                    ->orWhereLike('preview', $searchPattern)
+                    ->orWhereLike('body', $searchPattern);
+            });
+        }
+
         $unreadCount = (clone $messagesQuery)->whereNull('read_at')->count();
-        $messages = $messagesQuery->latest('received_at')->paginate(12)
+        $messages = $messagesQuery->latest('received_at')->paginate(12)->withQueryString()
             ->through(fn (InboxMessage $message) => (new InboxMessageResource($message))->resolve());
 
-        return Inertia::render('inbox/Index', compact('messages', 'unreadCount', 'isSpam', 'isArchived', 'syncError'));
+        return Inertia::render('inbox/Index', compact('messages', 'unreadCount', 'isSpam', 'isArchived', 'syncError', 'search'));
     }
 
     private function syncMailbox(Request $request, ImapInboxSyncService $imapSync, GoogleGmailSyncService $gmailSync): ?string

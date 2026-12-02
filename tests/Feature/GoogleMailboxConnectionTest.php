@@ -46,6 +46,38 @@ class GoogleMailboxConnectionTest extends TestCase
         $this->assertSame($authorizationQuery['state'], session('google_mailbox_oauth.state'));
     }
 
+    public function test_admin_can_start_google_oauth_for_a_registered_google_mailbox(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $mailbox = User::factory()->create([
+            'email' => 'owner@gmail.com',
+            'role' => 'mailbox',
+            'mailbox_provider' => 'google',
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('admin.mailboxes.google-login', $mailbox));
+
+        $response->assertRedirect();
+        $authorizationUrl = $response->headers->get('Location');
+        $this->assertStringStartsWith('https://accounts.google.com/o/oauth2/v2/auth?', $authorizationUrl);
+        parse_str((string) parse_url($authorizationUrl, PHP_URL_QUERY), $authorizationQuery);
+        $this->assertSame($mailbox->id, session('google_mailbox_oauth.mailbox_id'));
+        $this->assertNotEmpty($authorizationQuery['state']);
+    }
+
+    public function test_admin_cannot_start_google_oauth_for_a_non_google_mailbox(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $mailbox = User::factory()->create([
+            'role' => 'mailbox',
+            'mailbox_provider' => 'cpanel',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.mailboxes.google-login', $mailbox))
+            ->assertNotFound();
+    }
+
     public function test_unregistered_google_mailbox_cannot_begin_oauth(): void
     {
         $this->get(route('google-mailbox.login', ['email' => 'unknown@gmail.com']))
@@ -147,7 +179,7 @@ class GoogleMailboxConnectionTest extends TestCase
             'mailbox_provider' => 'google',
         ]);
 
-        $this->actingAs($mailbox)->post(route('google-mailbox.sync'))
+        $this->actingAs($mailbox)->withHeader('Sec-Fetch-Site', 'same-origin')->post(route('google-mailbox.sync'))
             ->assertRedirect(route('inbox.index'))
             ->assertSessionHasErrors('sync');
 
@@ -163,12 +195,9 @@ class GoogleMailboxConnectionTest extends TestCase
         Http::fake([
             'https://gmail.googleapis.com/gmail/v1/users/me/messages/gmail-message-1*' => Http::response([
                 'raw' => base64_encode("From: Sender <sender@example.com>\r\nSubject: Hello from Gmail\r\nDate: Mon, 1 Dec 2025 10:00:00 +0000\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nGmail message body"),
+                'internalDate' => '1764583200000',
             ]),
-            'https://gmail.googleapis.com/gmail/v1/users/me/messages*' => Http::sequence()
-                ->push(['messages' => [['id' => 'gmail-message-1']]])
-                ->push(['messages' => [['id' => 'gmail-message-1']]])
-                ->push(['messages' => []]),
-            'https://gravatar.com/avatar/*' => Http::response('', 404, ['Content-Type' => 'text/plain']),
+            'https://gmail.googleapis.com/gmail/v1/users/me/messages*' => Http::response(['messages' => [['id' => 'gmail-message-1']]]),
         ]);
         $mailbox = User::factory()->create([
             'role' => 'mailbox',
@@ -178,10 +207,10 @@ class GoogleMailboxConnectionTest extends TestCase
             'google_token_expires_at' => now()->addHour(),
         ]);
 
-        $this->actingAs($mailbox)->post(route('google-mailbox.sync'))
+        $this->actingAs($mailbox)->withHeader('Sec-Fetch-Site', 'same-origin')->post(route('google-mailbox.sync'))
             ->assertRedirect(route('inbox.index'))
             ->assertSessionHas('status', 'Sinkronisasi Gmail selesai: 1 email baru ditemukan.');
-        $this->actingAs($mailbox)->post(route('google-mailbox.sync'))
+        $this->actingAs($mailbox)->withHeader('Sec-Fetch-Site', 'same-origin')->post(route('google-mailbox.sync'))
             ->assertRedirect(route('inbox.index'))
             ->assertSessionHas('status', 'Sinkronisasi Gmail selesai: 0 email baru ditemukan.');
 
@@ -191,8 +220,38 @@ class GoogleMailboxConnectionTest extends TestCase
             'message_id' => 'gmail-message-1',
             'subject' => 'Hello from Gmail',
             'body' => 'Gmail message body',
+            'received_at' => '2025-12-01 18:00:00',
         ]);
-        Http::assertSentCount(4);
+        Http::assertSentCount(3);
+    }
+
+    public function test_gmail_sync_fetches_at_most_the_ten_latest_messages_per_request(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://gmail.googleapis.com/gmail/v1/users/me/messages/message-*' => fn ($request) => Http::response([
+                'raw' => base64_encode('From: Sender <sender-'.basename(parse_url($request->url(), PHP_URL_PATH))."@example.com>\r\nSubject: Latest Gmail message\r\nDate: Mon, 1 Dec 2025 10:00:00 +0000\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nGmail message body"),
+            ]),
+            'https://gmail.googleapis.com/gmail/v1/users/me/messages*' => Http::response([
+                'messages' => collect(range(1, 12))->map(fn (int $id): array => ['id' => 'message-'.$id])->all(),
+            ]),
+        ]);
+        $mailbox = User::factory()->create([
+            'role' => 'mailbox',
+            'mailbox_provider' => 'google',
+            'google_access_token' => 'access-token',
+            'google_connected_at' => now(),
+            'google_token_expires_at' => now()->addHour(),
+        ]);
+
+        $this->actingAs($mailbox)->withHeader('Sec-Fetch-Site', 'same-origin')->post(route('google-mailbox.sync'))
+            ->assertRedirect(route('inbox.index'))
+            ->assertSessionHas('status', 'Sinkronisasi Gmail selesai: 10 email baru ditemukan.');
+
+        $this->assertDatabaseCount('inbox_messages', 10);
+        Http::assertSent(fn ($request): bool => parse_url($request->url(), PHP_URL_PATH) === '/gmail/v1/users/me/messages'
+            && $request['maxResults'] === 10);
+        Http::assertSentCount(11);
     }
 
     public function test_gmail_sync_refreshes_an_expired_access_token_before_fetching_messages(): void
@@ -214,7 +273,7 @@ class GoogleMailboxConnectionTest extends TestCase
             'google_token_expires_at' => now()->subMinute(),
         ]);
 
-        $this->actingAs($mailbox)->post(route('google-mailbox.sync'))
+        $this->actingAs($mailbox)->withHeader('Sec-Fetch-Site', 'same-origin')->post(route('google-mailbox.sync'))
             ->assertRedirect(route('inbox.index'))
             ->assertSessionHas('status', 'Sinkronisasi Gmail selesai: 0 email baru ditemukan.');
 
