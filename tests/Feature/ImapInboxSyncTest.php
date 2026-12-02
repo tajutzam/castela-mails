@@ -60,6 +60,7 @@ class ImapInboxSyncTest extends TestCase
         $query->shouldReceive('all')->once()->andReturnSelf();
         $query->shouldReceive('limit')->once()->with($expectedLimit)->andReturnSelf();
         $query->shouldReceive('setFetchOrder')->once()->with('desc')->andReturnSelf();
+        $query->shouldReceive('setExtensions')->once()->with(['INTERNALDATE'])->andReturnSelf();
         $query->shouldReceive('get')->once()->andReturn($this->messages($messageCount, $firstMessageNumber));
         $folder->shouldReceive('messages')->once()->andReturn($query);
     }

@@ -95,7 +95,8 @@ class ImapInboxSyncService
                     ? '[SPAM] '.$rawSubject
                     : $rawSubject;
 
-                $rawInternalDate = $this->attributeToString($message->getHeader()->get('INTERNALDATE'));
+                $headerAttributes = array_change_key_case($message->getHeader()->getAttributes(), CASE_LOWER);
+                $rawInternalDate = $this->attributeToString($headerAttributes['internaldate'] ?? null);
                 $rawDate = $this->attributeToString($message->getDate());
                 $receivedAt = $rawInternalDate !== ''
                     ? Carbon::parse($rawInternalDate)
