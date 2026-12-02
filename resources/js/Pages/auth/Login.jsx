@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Components/AppLayout';
 import Icon from '../../Components/Icon';
 
@@ -9,7 +9,8 @@ const features = [
 ];
 
 export default function Login() {
-    const { data, setData, post, processing, errors } = useForm({
+    const { props } = usePage();
+    const { data, setData, post, processing, errors, setError, clearErrors } = useForm({
         email: '',
         password: '',
         remember: false,
@@ -19,6 +20,25 @@ export default function Login() {
         event.preventDefault();
         post('/login', { onFinish: () => setData('password', '') });
     };
+
+    const startGoogleLogin = (event) => {
+        const emailInput = document.getElementById('email');
+
+        if (!data.email.trim()) {
+            event.preventDefault();
+            setError('email', 'Masukkan alamat email yang didaftarkan sebelum melanjutkan dengan Google.');
+            emailInput?.focus();
+
+            return;
+        }
+
+        if (emailInput && !emailInput.checkValidity()) {
+            event.preventDefault();
+            emailInput.reportValidity();
+        }
+    };
+
+    const emailError = errors.email ?? props.errors?.email;
 
     return (
         <AppLayout title="Masuk">
@@ -67,7 +87,10 @@ export default function Login() {
                                     name="email"
                                     type="email"
                                     value={data.email}
-                                    onChange={(event) => setData('email', event.target.value)}
+                                    onChange={(event) => {
+                                        setData('email', event.target.value);
+                                        clearErrors('email');
+                                    }}
                                     required
                                     autoFocus
                                     autoComplete="username"
@@ -75,7 +98,7 @@ export default function Login() {
                                     className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100"
                                 />
                             </div>
-                            {errors.email && <p className="mt-2 text-xs font-medium text-rose-600">{errors.email}</p>}
+                            {emailError && <p className="mt-2 text-xs font-medium text-rose-600">{emailError}</p>}
                         </div>
 
                         <div>
@@ -127,6 +150,7 @@ export default function Login() {
 
                     <a
                         href={`/google/login?email=${encodeURIComponent(data.email)}`}
+                        onClick={startGoogleLogin}
                         className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50"
                     >
                         <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
