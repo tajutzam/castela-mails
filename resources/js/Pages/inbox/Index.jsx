@@ -6,7 +6,7 @@ import MessageRow from '../../Components/MessageRow';
 import { useToast } from '../../Components/Toast';
 
 export default function Index({ messages, isSpam, isArchived, search, syncError }) {
-    const { auth, errors } = usePage().props;
+    const { auth, errors, magicLoginUsed, magicLoginExpiresAt } = usePage().props;
     const toast = useToast();
     const syncErrorMessage = errors?.sync ?? syncError;
 
@@ -37,7 +37,7 @@ export default function Index({ messages, isSpam, isArchived, search, syncError 
                         {isArchived ? 'Email yang kamu arsipkan.' : isSpam ? 'Pesan yang terdeteksi sebagai spam ada di sini.' : 'Email yang masuk ke akun kamu.'}
                     </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex w-full items-center justify-between gap-2.5 sm:w-auto sm:flex-wrap sm:justify-start">
                     {isGoogleMailbox && !isGoogleConnected && !isArchived && !isSpam && (
                         <a href="/google/connect" className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-indigo-700">
                             Hubungkan akun Google
@@ -52,6 +52,11 @@ export default function Index({ messages, isSpam, isArchived, search, syncError 
                             <Icon name="refresh" />
                             Refresh inbox
                         </button>
+                    )}
+                    {magicLoginUsed && magicLoginExpiresAt && !isArchived && !isSpam && (
+                        <span className="ml-auto inline-flex whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:ml-0">
+                            s.d. {magicLoginExpiresAt}
+                        </span>
                     )}
                 </div>
             </div>

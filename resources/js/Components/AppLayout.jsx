@@ -175,20 +175,8 @@ function MobileBottomBar({ user, mailboxCounts, url }) {
     );
 }
 
-function MagicLoginBanner({ isUsed, expiresAt }) {
-    if (!isUsed) {
-        return null;
-    }
-
-    return (
-        <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-            Kamu berhasil masuk menggunakan link login. Link ini masih berlaku sampai {expiresAt}.
-        </div>
-    );
-}
-
 export default function AppLayout({ title, children }) {
-    const { auth, mailboxCounts, magicLoginUsed, magicLoginExpiresAt, syncOnLogin } = usePage().props;
+    const { auth, mailboxCounts, syncOnLogin } = usePage().props;
     const currentUrl = usePage().url.split('?')[0];
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
         () => typeof window !== 'undefined' && window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true',
@@ -248,7 +236,6 @@ export default function AppLayout({ title, children }) {
                     )}
 
                     <div className={`mx-auto w-full max-w-[1440px] p-4 sm:p-8 lg:px-10 lg:py-9 ${auth.user ? 'pb-24 sm:pb-24 lg:pb-9' : ''}`}>
-                        <MagicLoginBanner isUsed={magicLoginUsed} expiresAt={magicLoginExpiresAt} />
                         {children}
                     </div>
                 </main>

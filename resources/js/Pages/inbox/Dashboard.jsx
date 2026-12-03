@@ -11,7 +11,7 @@ export default function Dashboard({ inboxTotal, unreadCount, spamCount, archived
         toast.error(syncError);
     }, [syncError, toast]);
 
-    const { auth } = usePage().props;
+    const { auth, magicLoginUsed, magicLoginExpiresAt } = usePage().props;
     const canSync = auth.user.isLiveMailbox || (auth.user.mailboxProvider === 'google' && auth.user.googleConnected);
 
     return (
@@ -33,11 +33,18 @@ export default function Dashboard({ inboxTotal, unreadCount, spamCount, archived
                         Hubungkan akun Google
                     </a>
                 )}
-                {canSync && (
-                    <button type="button" onClick={() => router.post(auth.user.mailboxProvider === 'google' ? '/google/sync' : '/inbox/sync')} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
-                        <Icon name="refresh" /> Refresh inbox
-                    </button>
-                )}
+                <div className="flex w-full items-center justify-between gap-2.5 sm:w-auto sm:flex-wrap sm:justify-start">
+                    {canSync && (
+                        <button type="button" onClick={() => router.post(auth.user.mailboxProvider === 'google' ? '/google/sync' : '/inbox/sync')} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
+                            <Icon name="refresh" /> Refresh inbox
+                        </button>
+                    )}
+                    {magicLoginUsed && magicLoginExpiresAt && (
+                        <span className="ml-auto inline-flex whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:ml-0">
+                            s.d. {magicLoginExpiresAt}
+                        </span>
+                    )}
+                </div>
             </div>
 
 
