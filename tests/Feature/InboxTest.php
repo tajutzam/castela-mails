@@ -41,6 +41,33 @@ class InboxTest extends TestCase
                 ->missing('messages.data.0.otp_code'));
     }
 
+    public function test_received_email_time_is_displayed_in_wib(): void
+    {
+        $mailbox = User::factory()->create(['role' => 'mailbox']);
+        $message = InboxMessage::factory()->for($mailbox)->create([
+            'received_at' => '2026-12-02 17:34:00',
+        ]);
+
+        $this->actingAs($mailbox)->get(route('inbox.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('inbox/Index')
+                ->where('messages.data.0.received_human', '2026-12-02T17:34:00+00:00'));
+
+        $this->actingAs($mailbox)->get(route('inbox.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('inbox/Dashboard')
+                ->where('recentMessages.0.received_human', '2026-12-02T17:34:00+00:00'));
+
+        $this->actingAs($mailbox)->get(route('inbox.show', $message))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('inbox/Show')
+                ->where('message.received_at', '03 Dec 2026, 00:34')
+                ->where('message.received_iso', '2026-12-02T17:34:00+00:00'));
+    }
+
     public function test_message_page_passes_sanitized_html_document_to_the_sandboxed_frame(): void
     {
         $mailbox = User::factory()->create(['role' => 'mailbox']);

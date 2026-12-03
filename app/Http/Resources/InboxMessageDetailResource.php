@@ -24,7 +24,7 @@ class InboxMessageDetailResource extends JsonResource
             'from_name' => $this->from_name,
             'from_email' => $this->from_email,
             'avatar_url' => route('inbox.avatar', $this->resource),
-            'received_at' => $this->received_at->format('d M Y, H:i'),
+            'received_at' => $this->received_at->copy()->setTimezone(config('app.display_timezone'))->format('d M Y, H:i'),
             'received_iso' => $this->received_at->toIso8601String(),
             'body' => $this->body,
             'email_document' => filled($this->body_html)

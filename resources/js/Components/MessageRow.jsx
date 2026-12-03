@@ -39,6 +39,7 @@ export function decodeMimeHeader(str) {
 }
 
 export default function MessageRow({ message, isArchived = false }) {
+    const receivedAt = new Date(message.received_human);
     const isCurrentMessageArchived = message.is_archived || isArchived;
 
     const updateArchive = (event) => {
@@ -76,8 +77,8 @@ export default function MessageRow({ message, isArchived = false }) {
                             )}
                         </span>
                         <span className={`shrink-0 text-[11px] ${message.is_read ? 'text-slate-400' : 'font-bold text-indigo-600'}`}>
-                            {new Date(message.received_human).toLocaleString('id-ID', {
-                                timeZone: 'UTC',
+                            {receivedAt.toLocaleString('id-ID', {
+                                timeZone: 'Asia/Jakarta',
                                 day: '2-digit',
                                 month: 'short',
                                 year: 'numeric',

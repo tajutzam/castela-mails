@@ -4,6 +4,15 @@ import AppLayout from '../../Components/AppLayout';
 import { useToast } from '../../Components/Toast';
 import Icon from '../../Components/Icon';
 
+const formatReceivedAt = (value) => new Date(value).toLocaleString('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+});
+
 export default function Dashboard({ inboxTotal, unreadCount, spamCount, archivedCount, recentMessages, syncError }) {
     const toast = useToast();
 
@@ -96,7 +105,7 @@ export default function Dashboard({ inboxTotal, unreadCount, spamCount, archived
                                         {message.from_name} · {message.preview}
                                     </p>
                                 </Link>
-                                <span className="shrink-0 text-xs text-slate-400">{message.received_human}</span>
+                                <span className="shrink-0 text-xs text-slate-400">{formatReceivedAt(message.received_human)}</span>
                                 <button
                                     type="button"
                                     onClick={() => router.patch(`/inbox/${message.id}/archive`)}
