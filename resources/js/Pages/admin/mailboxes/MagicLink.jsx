@@ -36,7 +36,7 @@ export default function MagicLink({ mailbox, url, expiresAt, durationLabel }) {
                         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
                             <p className="text-sm font-bold text-amber-900">Berlaku sampai {expiresAt}</p>
                             <p className="mt-1 text-xs leading-5 text-amber-800">
-                                Link bisa dipakai login berulang kali selama {durationLabel}, dan link sebelumnya untuk mailbox ini sudah dicabut. Bagikan secara
+                                Link ini bisa dipakai berulang kali sampai masa berlaku {durationLabel} berakhir. Link sebelumnya untuk mailbox ini sudah dicabut. Bagikan secara
                                 pribadi kepada pemilik mailbox.
                             </p>
                         </div>

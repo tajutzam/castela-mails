@@ -16,17 +16,17 @@ export default function Dashboard({ inboxTotal, unreadCount, spamCount, archived
 
     return (
         <AppLayout title="Dashboard">
-            <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="mb-5 flex flex-col justify-between gap-3 sm:mb-8 sm:flex-row sm:items-end">
                 <div>
-                    <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-indigo-600">
+                    <div className="mb-2 hidden items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-indigo-600 sm:mb-3 sm:flex">
                         <span className="size-2 rounded-full bg-indigo-500" />
                         Dashboard
                     </div>
-                    <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-900">
+                    <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
                         Halo, {auth.user.name}
                         <span className="text-indigo-600">.</span>
                     </h1>
-                    <p className="mt-2 text-sm text-slate-500">Ringkasan aktivitas email di akun kamu.</p>
+                    <p className="mt-1 text-xs text-slate-500 sm:mt-2 sm:text-sm">Ringkasan aktivitas email di akun kamu.</p>
                 </div>
                 {auth.user.mailboxProvider === 'google' && !auth.user.googleConnected && (
                     <a href="/google/connect" className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700">
@@ -41,26 +41,26 @@ export default function Dashboard({ inboxTotal, unreadCount, spamCount, archived
             </div>
 
 
-            <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="mb-5 grid grid-cols-2 gap-2.5 sm:mb-6 sm:grid-cols-2 sm:gap-4 xl:grid-cols-5">
                 <Link href="/inbox" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-200">
-                    <span className="text-sm font-medium text-slate-500">Inbox</span>
-                    <p className="mt-3 font-display text-2xl font-extrabold text-slate-900">{inboxTotal}</p>
+                    <span className="text-xs font-medium text-slate-500 sm:text-sm">Inbox</span>
+                    <p className="mt-2 font-display text-xl font-extrabold text-slate-900 sm:mt-3 sm:text-2xl">{inboxTotal}</p>
                 </Link>
                 <Link href="/inbox" className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-5 transition hover:border-indigo-200">
-                    <span className="text-sm font-medium text-indigo-800">Belum dibaca</span>
-                    <p className="mt-3 font-display text-2xl font-extrabold text-indigo-900">{unreadCount}</p>
+                    <span className="text-xs font-medium text-indigo-800 sm:text-sm">Belum dibaca</span>
+                    <p className="mt-2 font-display text-xl font-extrabold text-indigo-900 sm:mt-3 sm:text-2xl">{unreadCount}</p>
                 </Link>
                 <Link href="/spam" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-200">
-                    <span className="text-sm font-medium text-slate-500">Spam</span>
-                    <p className="mt-3 font-display text-2xl font-extrabold text-slate-900">{spamCount}</p>
+                    <span className="text-xs font-medium text-slate-500 sm:text-sm">Spam</span>
+                    <p className="mt-2 font-display text-xl font-extrabold text-slate-900 sm:mt-3 sm:text-2xl">{spamCount}</p>
                 </Link>
                 <Link href="/archive" className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-indigo-200">
-                    <span className="text-sm font-medium text-slate-500">Arsip</span>
-                    <p className="mt-3 font-display text-2xl font-extrabold text-slate-900">{archivedCount}</p>
+                    <span className="text-xs font-medium text-slate-500 sm:text-sm">Arsip</span>
+                    <p className="mt-2 font-display text-xl font-extrabold text-slate-900 sm:mt-3 sm:text-2xl">{archivedCount}</p>
                 </Link>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                    <span className="text-sm font-medium text-slate-500">Alamat email</span>
-                    <p className="mt-3 truncate text-sm font-bold text-slate-800">{auth.user.email}</p>
+                <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 sm:col-span-1 sm:p-5">
+                    <span className="text-xs font-medium text-slate-500 sm:text-sm">Alamat email</span>
+                    <p className="mt-2 truncate text-xs font-bold text-slate-800 sm:mt-3 sm:text-sm">{auth.user.email}</p>
                 </div>
             </div>
 

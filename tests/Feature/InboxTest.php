@@ -19,7 +19,13 @@ class InboxTest extends TestCase
             'from_email' => 'no-reply@example.com',
             'subject' => 'Your verification code',
             'body' => 'Enter this code: 482913 to activate your account.',
+            'read_at' => null,
             'received_at' => now(),
+        ]);
+        $readMessage = InboxMessage::factory()->for($mailbox)->create([
+            'subject' => 'Read message',
+            'read_at' => now()->subMinute(),
+            'received_at' => now()->subMinute(),
         ]);
 
         $this->actingAs($mailbox)->get(route('inbox.index'))
@@ -28,6 +34,9 @@ class InboxTest extends TestCase
                 ->component('inbox/Index')
                 ->where('isSpam', false)
                 ->where('messages.data.0.subject', $message->subject)
+                ->where('messages.data.0.is_read', false)
+                ->where('messages.data.1.subject', $readMessage->subject)
+                ->where('messages.data.1.is_read', true)
                 ->missing('latestOtp')
                 ->missing('messages.data.0.otp_code'));
     }

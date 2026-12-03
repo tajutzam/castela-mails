@@ -7,7 +7,6 @@ use App\Models\MagicLoginLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -22,11 +21,7 @@ class MagicLoginController extends Controller
         abort_unless($magicLoginLink, 403, self::INVALID_LINK_MESSAGE);
 
         return Inertia::render('auth/MagicLoginConfirmation', [
-            'mailbox' => [
-                'email' => $magicLoginLink->user->email,
-            ],
-            'expiresAt' => $magicLoginLink->expires_at->format('d M Y H:i'),
-            'action' => URL::temporarySignedRoute('magic-login.authenticate', $magicLoginLink->expires_at, ['token' => $token]),
+            'action' => route('magic-login.authenticate', ['token' => $token]),
         ]);
     }
 
@@ -35,9 +30,9 @@ class MagicLoginController extends Controller
         $magicLoginLink = $this->findValidLink($token);
 
         abort_unless($magicLoginLink, 403, self::INVALID_LINK_MESSAGE);
-
         Auth::login($magicLoginLink->user);
         $request->session()->regenerate();
+        $request->session()->put('magic_login_used', true);
         $request->session()->put('magic_login_expires_at', $magicLoginLink->expires_at->format('d M Y H:i'));
 
         return redirect()->route('inbox.dashboard')->with('syncOnLogin', $magicLoginLink->user->provisioning_status === 'active');
@@ -45,11 +40,9 @@ class MagicLoginController extends Controller
 
     private function findValidLink(string $token): ?MagicLoginLink
     {
-        $tokenHash = hash('sha256', $token);
-
         return MagicLoginLink::query()
             ->with('user')
-            ->where('token_hash', $tokenHash)
+            ->where('token_hash', hash('sha256', $token))
             ->where('expires_at', '>', now())
             ->first();
     }

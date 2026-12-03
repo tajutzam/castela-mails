@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\MagicLoginLink;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -14,7 +13,7 @@ class MagicLoginTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_can_generate_a_ten_minute_single_use_link_for_a_mailbox(): void
+    public function test_admin_can_generate_a_ten_minute_reusable_link_for_a_mailbox(): void
     {
         $this->freezeTime();
         $admin = User::factory()->create(['role' => 'admin']);
@@ -35,8 +34,9 @@ class MagicLoginTest extends TestCase
         $this->assertSame(64, strlen($magicLoginLink->token_hash));
         $url = $response->viewData('page')['props']['url'];
         $token = basename((string) parse_url($url, PHP_URL_PATH));
+        $this->assertSame(32, strlen($token));
         $this->assertSame($magicLoginLink->token_hash, hash('sha256', $token));
-        $this->assertTrue(URL::hasValidSignature(request()->create($url)));
+        $this->assertSame('', (string) parse_url($url, PHP_URL_QUERY));
     }
 
     public function test_admin_can_generate_a_link_with_custom_duration(): void
@@ -54,7 +54,7 @@ class MagicLoginTest extends TestCase
 
         $magicLoginLink = MagicLoginLink::query()->sole();
         $this->assertSame(now()->addHours(2)->toDateTimeString(), $magicLoginLink->expires_at->toDateTimeString());
-        $this->assertTrue(URL::hasValidSignature(request()->create($response->viewData('page')['props']['url'])));
+        $this->assertStringStartsWith('/magic-login/', (string) parse_url($response->viewData('page')['props']['url'], PHP_URL_PATH));
     }
 
     public function test_custom_duration_is_limited_to_thirty_days(): void
@@ -73,58 +73,62 @@ class MagicLoginTest extends TestCase
         $this->assertDatabaseCount('magic_login_links', 0);
     }
 
-    public function test_valid_link_requires_confirmation_and_can_be_reused_until_it_expires(): void
+    public function test_valid_link_can_authenticate_repeatedly_until_it_expires(): void
     {
         $this->freezeTime();
         $mailbox = User::factory()->create(['role' => 'mailbox']);
-        $token = Str::random(64);
+        $token = Str::random(32);
         $magicLoginLink = $mailbox->magicLoginLinks()->create([
             'token_hash' => hash('sha256', $token),
             'expires_at' => now()->addMinutes(10),
         ]);
-        $confirmationUrl = URL::temporarySignedRoute('magic-login.confirm', $magicLoginLink->expires_at, ['token' => $token]);
-        $authenticateUrl = URL::temporarySignedRoute('magic-login.authenticate', $magicLoginLink->expires_at, ['token' => $token]);
+        $magicLoginUrl = route('magic-login.confirm', ['token' => $token]);
 
-        $this->get($confirmationUrl)
+        $this->get($magicLoginUrl)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('auth/MagicLoginConfirmation')
-                ->where('mailbox.email', $mailbox->email));
+                ->where('action', route('magic-login.authenticate', ['token' => $token])));
         $this->assertGuest();
+        $this->assertNull($magicLoginLink->fresh()->used_at);
 
-        $this->post($authenticateUrl)
+        $this->post(route('magic-login.authenticate', ['token' => $token]))
             ->assertRedirect(route('inbox.dashboard'));
 
         $this->assertAuthenticatedAs($mailbox);
+        $this->assertNull($magicLoginLink->fresh()->used_at);
         $this->get(route('inbox.dashboard'))
             ->assertInertia(fn (Assert $page) => $page
                 ->component('inbox/Dashboard')
+                ->where('magicLoginUsed', true)
                 ->where('magicLoginExpiresAt', $magicLoginLink->expires_at->format('d M Y H:i')));
         $this->get(route('inbox.index'))
-            ->assertInertia(fn (Assert $page) => $page->where('magicLoginExpiresAt', $magicLoginLink->expires_at->format('d M Y H:i')));
-        $this->post($authenticateUrl)->assertRedirect(route('inbox.dashboard'));
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('magicLoginUsed', true)
+                ->where('magicLoginExpiresAt', $magicLoginLink->expires_at->format('d M Y H:i')));
+        $this->post(route('magic-login.authenticate', ['token' => $token]))
+            ->assertRedirect(route('inbox.dashboard'));
         $this->assertAuthenticatedAs($mailbox);
+        $this->assertNull($magicLoginLink->fresh()->used_at);
 
         $this->travel(11)->minutes();
-        $this->post($authenticateUrl)->assertForbidden();
+        $this->post(route('magic-login.authenticate', ['token' => $token]))->assertForbidden();
     }
 
     public function test_expired_link_cannot_authenticate(): void
     {
         $this->freezeTime();
         $mailbox = User::factory()->create(['role' => 'mailbox']);
-        $token = Str::random(64);
-        $magicLoginLink = $mailbox->magicLoginLinks()->create([
+        $token = Str::random(32);
+        $mailbox->magicLoginLinks()->create([
             'token_hash' => hash('sha256', $token),
             'expires_at' => now()->addMinutes(10),
         ]);
-        $confirmationUrl = URL::temporarySignedRoute('magic-login.confirm', $magicLoginLink->expires_at, ['token' => $token]);
-        $authenticateUrl = URL::temporarySignedRoute('magic-login.authenticate', $magicLoginLink->expires_at, ['token' => $token]);
 
         $this->travel(11)->minutes();
 
-        $this->get($confirmationUrl)->assertForbidden();
-        $this->post($authenticateUrl)->assertForbidden();
+        $this->get(route('magic-login.confirm', ['token' => $token]))->assertForbidden();
+        $this->post(route('magic-login.authenticate', ['token' => $token]))->assertForbidden();
         $this->assertGuest();
     }
 
@@ -132,12 +136,12 @@ class MagicLoginTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $mailbox = User::factory()->create(['role' => 'mailbox']);
-        $firstToken = Str::random(64);
-        $previousLink = $mailbox->magicLoginLinks()->create([
+        $firstToken = Str::random(32);
+        $mailbox->magicLoginLinks()->create([
             'token_hash' => hash('sha256', $firstToken),
             'expires_at' => now()->addMinutes(10),
         ]);
-        $previousUrl = URL::temporarySignedRoute('magic-login.confirm', $previousLink->expires_at, ['token' => $firstToken]);
+        $previousUrl = route('magic-login.confirm', ['token' => $firstToken]);
 
         $this->actingAs($admin)->post(route('admin.mailboxes.magic-link.store', $mailbox), ['duration' => 10, 'unit' => 'minutes'])->assertOk();
 

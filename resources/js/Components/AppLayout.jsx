@@ -33,43 +33,27 @@ function SidebarLink({ href, icon, label, count, isActive, isCollapsed }) {
         <Link
             href={href}
             title={count === undefined ? label : `${label} (${count})`}
-            className={`${navigationClass(isActive, isCollapsed)} ${isCollapsed ? 'relative' : ''}`}
+            aria-label={count === undefined ? label : `${label} (${count})`}
+            className={navigationClass(isActive, isCollapsed)}
         >
             <Icon name={icon} />
-            <span className={`min-w-0 flex-1 items-center justify-between gap-2 ${isCollapsed ? 'hidden lg:flex' : 'flex'}`}>
+            <span className={`min-w-0 flex-1 items-center justify-between gap-2 ${isCollapsed ? 'hidden' : 'flex'}`}>
                 <span>{label}</span>
                 {count !== undefined && (
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-slate-500">{count}</span>
                 )}
             </span>
-            {count !== undefined && isCollapsed && (
-                <span className="absolute -right-1 -top-1 hidden min-w-4 rounded-full bg-indigo-100 px-1 text-center text-[9px] font-bold tabular-nums text-indigo-700 lg:block">
-                    {count}
-                </span>
-            )}
         </Link>
     );
 }
 
-function Sidebar({ user, mailboxCounts, url, isCollapsed, isMobileOpen, onCloseMobile }) {
+function Sidebar({ user, mailboxCounts, url, isCollapsed }) {
     const isInboxActive = url === '/inbox' || url.startsWith('/inbox/');
 
     return (
-        <aside
-            className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] shrink-0 flex-col border-r border-slate-200 bg-white transition-[transform,width] duration-300 ease-out ${
-                isMobileOpen ? 'translate-x-0' : '-translate-x-full'
-            } lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:translate-x-0 ${isCollapsed ? 'lg:w-20' : 'lg:w-72'}`}
-        >
+        <aside className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-slate-200 bg-white lg:flex ${isCollapsed ? 'lg:w-20' : 'lg:w-72'}`}>
             <div className={`flex items-center justify-between px-6 py-6 ${isCollapsed ? 'lg:justify-center lg:px-3' : ''}`}>
                 <Brand isCollapsed={isCollapsed} />
-                <button
-                    type="button"
-                    onClick={onCloseMobile}
-                    className="grid size-9 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 lg:hidden"
-                    aria-label="Tutup sidebar"
-                >
-                    <Icon name="close" className="size-5" />
-                </button>
             </div>
 
             <div className={`mx-4 mt-3 rounded-2xl border border-slate-100 bg-slate-50 p-3.5 ${isCollapsed ? 'lg:mx-2 lg:p-2' : ''}`}>
@@ -137,46 +121,83 @@ function Sidebar({ user, mailboxCounts, url, isCollapsed, isMobileOpen, onCloseM
     );
 }
 
-function MagicLoginBanner({ expiresAt }) {
-    if (!expiresAt) {
+function MobileBottomBar({ user, mailboxCounts, url }) {
+    const links = user.isAdmin
+        ? [
+              { href: '/dashboard', icon: 'dashboard', label: 'Home' },
+              { href: '/admin/mailboxes', icon: 'mail', label: 'Mailboxes' },
+              { href: '/logout', icon: 'logout', label: 'Keluar', method: 'post' },
+          ]
+        : [
+              { href: '/dashboard', icon: 'dashboard', label: 'Home' },
+              { href: '/inbox', icon: 'inbox', label: 'Inbox', count: mailboxCounts?.inbox },
+              { href: '/spam', icon: 'spam', label: 'Spam', count: mailboxCounts?.spam },
+              { href: '/archive', icon: 'archive', label: 'Arsip', count: mailboxCounts?.archive },
+              { href: '/logout', icon: 'logout', label: 'Keluar', method: 'post' },
+          ];
+
+    return (
+        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.06)] backdrop-blur lg:hidden" aria-label="Navigasi utama">
+            <div className="mx-auto flex max-w-lg items-center justify-around gap-1">
+                {links.map(({ href, icon, label, count, method }) => {
+                    const isActive = href === '/inbox'
+                        ? url === href || url.startsWith('/inbox/')
+                        : href === '/admin/mailboxes'
+                          ? url.startsWith(href)
+                          : url === href;
+                    const linkClass = `relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-2 py-1.5 text-[10px] font-semibold transition ${isActive ? 'text-indigo-700' : 'text-slate-500'}`;
+                    const content = (
+                        <>
+                            <span className="relative">
+                                <Icon name={icon} className="size-5" />
+                                {count !== undefined && count > 0 && (
+                                    <span className="absolute -right-2 -top-1 min-w-4 rounded-full bg-indigo-600 px-1 text-center text-[9px] font-bold leading-4 text-white">
+                                        {count > 99 ? '99+' : count}
+                                    </span>
+                                )}
+                            </span>
+                            <span className="truncate">{label}</span>
+                        </>
+                    );
+
+                    return method ? (
+                        <Link key={href} href={href} method={method} as="button" className={linkClass}>
+                            {content}
+                        </Link>
+                    ) : (
+                        <Link key={href} href={href} className={linkClass} aria-current={isActive ? 'page' : undefined}>
+                            {content}
+                        </Link>
+                    );
+                })}
+            </div>
+        </nav>
+    );
+}
+
+function MagicLoginBanner({ isUsed, expiresAt }) {
+    if (!isUsed) {
         return null;
     }
 
     return (
         <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-            Kamu masuk lewat link login. Link ini masih bisa dipakai untuk login sampai {expiresAt}.
+            Kamu berhasil masuk menggunakan link login. Link ini masih berlaku sampai {expiresAt}.
         </div>
     );
 }
 
 export default function AppLayout({ title, children }) {
-    const { auth, mailboxCounts, magicLoginExpiresAt, syncOnLogin } = usePage().props;
+    const { auth, mailboxCounts, magicLoginUsed, magicLoginExpiresAt, syncOnLogin } = usePage().props;
     const currentUrl = usePage().url.split('?')[0];
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
         () => typeof window !== 'undefined' && window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true',
     );
-    const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const today = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
 
     useEffect(() => {
         window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(isSidebarCollapsed));
     }, [isSidebarCollapsed]);
-
-    useEffect(() => {
-        setIsMobileSidebarOpen(false);
-    }, [currentUrl]);
-
-    useEffect(() => {
-        const handleEscape = (event) => {
-            if (event.key === 'Escape') {
-                setIsMobileSidebarOpen(false);
-            }
-        };
-
-        document.addEventListener('keydown', handleEscape);
-
-        return () => document.removeEventListener('keydown', handleEscape);
-    }, []);
 
     return (
         <>
@@ -184,24 +205,7 @@ export default function AppLayout({ title, children }) {
 
             <div className="flex min-h-screen flex-col lg:flex-row">
                 {auth.user ? (
-                    <>
-                        {isMobileSidebarOpen && (
-                            <button
-                                type="button"
-                                className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
-                                onClick={() => setIsMobileSidebarOpen(false)}
-                                aria-label="Tutup sidebar"
-                            />
-                        )}
-                        <Sidebar
-                            user={auth.user}
-                            mailboxCounts={mailboxCounts}
-                            url={currentUrl}
-                            isCollapsed={isSidebarCollapsed}
-                            isMobileOpen={isMobileSidebarOpen}
-                            onCloseMobile={() => setIsMobileSidebarOpen(false)}
-                        />
-                    </>
+                    <Sidebar user={auth.user} mailboxCounts={mailboxCounts} url={currentUrl} isCollapsed={isSidebarCollapsed} />
                 ) : null}
 
                 <main className="min-w-0 flex-1">
@@ -214,15 +218,6 @@ export default function AppLayout({ title, children }) {
                     {auth.user && (
                         <header className="flex items-center justify-between gap-4 border-b border-slate-200/80 bg-white/80 px-5 py-3.5 sm:px-8 lg:px-10">
                             <div className="flex min-w-0 items-center gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsMobileSidebarOpen(true)}
-                                    className="grid size-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 lg:hidden"
-                                    aria-label="Buka sidebar"
-                                    aria-expanded={isMobileSidebarOpen}
-                                >
-                                    <Icon name="menu" className="size-5" />
-                                </button>
                                 <button
                                     type="button"
                                     onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
@@ -252,12 +247,13 @@ export default function AppLayout({ title, children }) {
                         </header>
                     )}
 
-                    <div className="mx-auto w-full max-w-[1440px] p-5 sm:p-8 lg:px-10 lg:py-9">
-                        <MagicLoginBanner expiresAt={magicLoginExpiresAt} />
+                    <div className={`mx-auto w-full max-w-[1440px] p-4 sm:p-8 lg:px-10 lg:py-9 ${auth.user ? 'pb-24 sm:pb-24 lg:pb-9' : ''}`}>
+                        <MagicLoginBanner isUsed={magicLoginUsed} expiresAt={magicLoginExpiresAt} />
                         {children}
                     </div>
                 </main>
 
+                {auth.user && <MobileBottomBar user={auth.user} mailboxCounts={mailboxCounts} url={currentUrl} />}
                 {syncOnLogin && <SyncProgressModal provider={auth.user.mailboxProvider} />}
             </div>
         </>

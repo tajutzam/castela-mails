@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -43,7 +42,7 @@ class MagicLoginLinkController extends Controller
             ]);
         }
 
-        $token = Str::random(64);
+        $token = Str::random(32);
 
         $magicLoginLink = DB::transaction(function () use ($mailbox, $request, $token, $durationMinutes): MagicLoginLink {
             $lockedMailbox = User::query()->whereKey($mailbox->id)->lockForUpdate()->firstOrFail();
@@ -56,11 +55,7 @@ class MagicLoginLinkController extends Controller
             ]);
         });
 
-        $url = URL::temporarySignedRoute(
-            'magic-login.confirm',
-            $magicLoginLink->expires_at,
-            ['token' => $token],
-        );
+        $url = route('magic-login.confirm', ['token' => $token]);
 
         return Inertia::render('admin/mailboxes/MagicLink', [
             'mailbox' => [

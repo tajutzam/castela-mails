@@ -53,8 +53,9 @@ export default function MessageRow({ message, isArchived = false }) {
 
     return (
         <div
-            className={`group flex items-start gap-3 px-5 py-4 transition hover:bg-indigo-50/40 sm:items-center sm:gap-4 sm:px-6 ${message.is_read ? '' : 'bg-indigo-50/25'
-                }`}
+            className={`group flex items-start gap-3 border-l-2 px-5 py-4 transition hover:bg-indigo-50/40 sm:items-center sm:gap-4 sm:px-6 ${
+                message.is_read ? 'border-l-transparent' : 'border-l-indigo-500 bg-indigo-50/60'
+            }`}
         >
             <Link href={message.url} className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
                 <span className="relative mt-1 shrink-0 sm:mt-0">
@@ -85,8 +86,17 @@ export default function MessageRow({ message, isArchived = false }) {
                             })}
                         </span>
                     </span>
-                    <span className={`mt-1 block truncate text-sm ${message.is_read ? 'font-medium text-slate-600' : 'font-bold text-slate-800'}`}>
-                        {decodeMimeHeader(message.subject)}
+                    <span className="mt-1 flex min-w-0 items-center gap-2">
+                        <span className={`min-w-0 flex-1 truncate text-sm ${message.is_read ? 'font-medium text-slate-600' : 'font-bold text-slate-900'}`}>
+                            {decodeMimeHeader(message.subject)}
+                        </span>
+                        <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold leading-4 sm:text-[10px] ${
+                                message.is_read ? 'bg-slate-100 text-slate-500' : 'bg-indigo-100 text-indigo-700'
+                            }`}
+                        >
+                            {message.is_read ? 'Sudah dibaca' : 'Belum dibaca'}
+                        </span>
                     </span>
                 </span>
                 <Icon name="chevronRight" className="mt-3 size-4 shrink-0 text-slate-300 sm:mt-0" />

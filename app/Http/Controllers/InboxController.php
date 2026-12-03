@@ -110,11 +110,10 @@ class InboxController extends Controller
             });
         }
 
-        $unreadCount = (clone $messagesQuery)->whereNull('read_at')->count();
         $messages = $messagesQuery->latest('received_at')->paginate(12)->withQueryString()
             ->through(fn (InboxMessage $message) => (new InboxMessageResource($message))->resolve());
 
-        return Inertia::render('inbox/Index', compact('messages', 'unreadCount', 'isSpam', 'isArchived', 'syncError', 'search'));
+        return Inertia::render('inbox/Index', compact('messages', 'isSpam', 'isArchived', 'syncError', 'search'));
     }
 
     private function syncMailbox(Request $request, ImapInboxSyncService $imapSync, GoogleGmailSyncService $gmailSync): ?string

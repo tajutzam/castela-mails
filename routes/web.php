@@ -27,10 +27,10 @@ Route::get('/google/callback', [GoogleMailboxConnectionController::class, 'callb
     ->middleware('throttle:10,1');
 
 Route::get('/magic-login/{token}', [MagicLoginController::class, 'confirm'])
-    ->middleware(['signed', 'throttle:10,1'])
+    ->middleware('throttle:10,1')
     ->name('magic-login.confirm');
 Route::post('/magic-login/{token}', [MagicLoginController::class, 'authenticate'])
-    ->middleware(['signed', 'throttle:10,1'])
+    ->middleware('throttle:10,1')
     ->name('magic-login.authenticate');
 
 Route::middleware('auth')->group(function () {

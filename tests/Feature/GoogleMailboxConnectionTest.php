@@ -220,7 +220,7 @@ class GoogleMailboxConnectionTest extends TestCase
             'message_id' => 'gmail-message-1',
             'subject' => 'Hello from Gmail',
             'body' => 'Gmail message body',
-            'received_at' => '2025-12-01 18:00:00',
+            'received_at' => '2025-12-01 10:00:00',
         ]);
         Http::assertSentCount(3);
     }
